@@ -7,12 +7,16 @@
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-  body { background: #ffffff; color: #111111; padding: 16px; display: flex; justify-content: center; }
-  .card { width: 100%; max-width: 420px; border: 2px solid #111111; border-radius: 14px; padding: 16px; }
+  body { background: #ffffff; color: #111111; padding: 14px; display: flex; justify-content: center; }
+  .card { width: 100%; max-width: 430px; border: 2px solid #111111; border-radius: 14px; padding: 16px; }
   .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #dddddd; }
   h1 { font-size: 16px; }
-  .badge { font-size: 11px; font-weight: bold; padding: 4px 10px; border: 1px solid #111111; border-radius: 20px; background: #f4f4f4; }
-  button { width: 100%; padding: 14px; border: 2px solid #111111; border-radius: 10px; background: #111111; color: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 12px; }
+  .badge { font-size: 11px; font-weight: bold; padding: 4px 10px; border: 1.5px solid #111111; border-radius: 20px; background: #f4f4f4; }
+  .badge.live { background: #111111; color: #ffffff; }
+  .main-btn { width: 100%; padding: 14px; border: 2px solid #111111; border-radius: 10px; background: #111111; color: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+  .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sub-btn { padding: 10px; border: 1.5px solid #111111; border-radius: 8px; background: #ffffff; color: #111111; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .sub-btn.on { background: #111111; color: #ffffff; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .box { border: 1.5px solid #111111; border-radius: 10px; padding: 10px; }
   .lbl { font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: bold; }
@@ -31,7 +35,12 @@
       <span class="badge" id="mqttBadge">OFFLINE</span>
     </div>
 
-    <button id="startBtn">START GPS, COMPASS AND VIDEO</button>
+    <button class="main-btn" id="startBtn">START GPS, COMPASS AND VIDEO</button>
+
+    <div class="ctrl-row">
+      <button class="sub-btn" id="localCamBtn">CAM: BACK</button>
+      <button class="sub-btn" id="localTorchBtn">LIGHT: OFF</button>
+    </div>
 
     <div class="grid">
       <div class="box"><div class="lbl">LATITUDE</div><div class="val" id="latVal">0.000000</div></div>
@@ -46,10 +55,10 @@
     </div>
 
     <div class="cam">
-      <iframe id="camFrame" allow="camera; microphone; autoplay"></iframe>
+      <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note">Keep this screen open on the robot. Move the phone in a figure 8 once before driving to calibrate the magnetometer.</div>
+    <div class="note" id="noteTxt">Keep this screen open on the robot. Move the phone in a figure 8 once before driving to calibrate the compass.</div>
   </div>
 
 <script>
@@ -60,18 +69,94 @@
     STREAM_ID: 'mybot9482x'
   };
 
-  const mqttBadge   = document.getElementById('mqttBadge');
-  const latVal      = document.getElementById('latVal');
-  const lngVal      = document.getElementById('lngVal');
-  const hdgVal      = document.getElementById('hdgVal');
-  const accVal      = document.getElementById('accVal');
-  const offsetInput = document.getElementById('offsetInput');
-  const camFrame    = document.getElementById('camFrame');
-  const startBtn    = document.getElementById('startBtn');
+  const mqttBadge     = document.getElementById('mqttBadge');
+  const latVal        = document.getElementById('latVal');
+  const lngVal        = document.getElementById('lngVal');
+  const hdgVal        = document.getElementById('hdgVal');
+  const accVal        = document.getElementById('accVal');
+  const offsetInput   = document.getElementById('offsetInput');
+  const camFrame      = document.getElementById('camFrame');
+  const startBtn      = document.getElementById('startBtn');
+  const localCamBtn   = document.getElementById('localCamBtn');
+  const localTorchBtn = document.getElementById('localTorchBtn');
+  const noteTxt       = document.getElementById('noteTxt');
 
-  let telemetry = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
-  let client = null;
-  let started = false;
+  let telemetry   = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
+  let client      = null;
+  let started     = false;
+  let currentCam  = 'rear'; // 'rear' or 'front'
+  let torchOn     = false;
+  let camSwitchTimer = null;
+
+  function updateLocalUI() {
+    localCamBtn.textContent   = (currentCam === 'rear') ? 'CAM: BACK' : 'CAM: FRONT';
+    localTorchBtn.textContent = torchOn ? 'LIGHT: ON' : 'LIGHT: OFF';
+    localTorchBtn.classList.toggle('on', torchOn);
+  }
+
+  function publishPhoneState() {
+    if (client && client.connected) {
+      client.publish(
+        'bot/phone_state',
+        JSON.stringify({ camera: currentCam, torch: torchOn }),
+        { qos: 0, retain: true }
+      );
+    }
+  }
+
+  function buildPushUrl(facing) {
+    return 'https://vdo.ninja/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
+           '&facing=' + facing +
+           '&cleanoutput&autostart&quality=1&ptz&t=' + Date.now();
+  }
+
+  function setCamera(facing) {
+    const nextCam = (facing === 'front') ? 'front' : 'rear';
+    currentCam = nextCam;
+    if (currentCam === 'front') {
+      torchOn = false;
+    }
+    updateLocalUI();
+    publishPhoneState();
+
+    if (!started) return;
+
+    if (camSwitchTimer) clearTimeout(camSwitchTimer);
+    // Briefly release the old camera hardware track before loading the other lens
+    camFrame.src = 'about:blank';
+    noteTxt.textContent = 'Switching to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera...';
+    camSwitchTimer = setTimeout(() => {
+      camFrame.src = buildPushUrl(currentCam);
+      noteTxt.textContent = 'Streaming ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera.';
+    }, 350);
+  }
+
+  function applyTorch(state) {
+    if (currentCam !== 'rear') {
+      torchOn = false;
+      updateLocalUI();
+      publishPhoneState();
+      noteTxt.textContent = 'Flashlight only works on the Back camera.';
+      return;
+    }
+
+    torchOn = Boolean(state);
+    updateLocalUI();
+    publishPhoneState();
+
+    if (!started || !camFrame.contentWindow) return;
+
+    // Send torch video constraint through VDO.Ninja IFRAME API (Android Chrome)
+    try {
+      camFrame.contentWindow.postMessage(
+        { action: 'videoConstraint', value: 'torch', value2: torchOn },
+        'https://vdo.ninja'
+      );
+      noteTxt.textContent = torchOn ? 'Flashlight turned ON.' : 'Flashlight turned OFF.';
+    } catch (e) {
+      noteTxt.textContent = 'Unable to reach camera iframe for flashlight.';
+    }
+  }
 
   function connectMqtt() {
     client = mqtt.connect(CONFIG.MQTT_URL, {
@@ -82,9 +167,36 @@
       reconnectPeriod: 3000
     });
 
-    client.on('connect', () => { mqttBadge.textContent = 'ONLINE'; });
-    client.on('close',   () => { mqttBadge.textContent = 'RECONNECTING'; });
-    client.on('error',   () => { mqttBadge.textContent = 'ERROR'; });
+    client.on('connect', () => {
+      mqttBadge.textContent = 'ONLINE';
+      mqttBadge.classList.add('live');
+      client.subscribe('bot/phone', { qos: 0 });
+      publishPhoneState();
+    });
+
+    client.on('close', () => {
+      mqttBadge.textContent = 'RECONNECTING';
+      mqttBadge.classList.remove('live');
+    });
+
+    client.on('error', () => {
+      mqttBadge.textContent = 'ERROR';
+      mqttBadge.classList.remove('live');
+    });
+
+    client.on('message', (topic, message) => {
+      if (topic !== 'bot/phone') return;
+      try {
+        const req = JSON.parse(message.toString());
+        if (req.cmd === 'camera') {
+          setCamera(req.value);
+        } else if (req.cmd === 'torch') {
+          applyTorch(req.value);
+        } else if (req.cmd === 'sync') {
+          publishPhoneState();
+        }
+      } catch (e) {}
+    });
   }
 
   function handleOrientation(e) {
@@ -112,9 +224,7 @@
     }
 
     connectMqtt();
-
-    camFrame.src = 'https://vdo.ninja/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autostart&quality=1&facingmode=environment';
+    camFrame.src = buildPushUrl(currentCam);
 
     if ('geolocation' in navigator) {
       navigator.geolocation.watchPosition(
@@ -128,7 +238,7 @@
           lngVal.textContent = telemetry.lng.toFixed(6);
           accVal.textContent = telemetry.acc + ' m';
         },
-        err => { accVal.textContent = 'GPS Error'; },
+        () => { accVal.textContent = 'GPS Error'; },
         { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
       );
     }
@@ -155,7 +265,16 @@
     }, 500);
   }
 
+  localCamBtn.addEventListener('click', () => {
+    setCamera(currentCam === 'rear' ? 'front' : 'rear');
+  });
+
+  localTorchBtn.addEventListener('click', () => {
+    applyTorch(!torchOn);
+  });
+
   startBtn.addEventListener('click', startOnboard);
+  updateLocalUI();
 </script>
 </body>
 </html>
