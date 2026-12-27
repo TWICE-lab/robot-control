@@ -29,10 +29,10 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 12px;
+    padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   /* Header Bar */
@@ -40,23 +40,25 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 8px 12px;
     border: 2px solid #111111;
     border-radius: 12px;
     background: #ffffff;
+    flex-shrink: 0;
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
   }
 
   .brand h1 {
-    font-size: 16px;
-    letter-spacing: 0.6px;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
   }
 
   .kbd-hint {
@@ -71,14 +73,15 @@
   .badges {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .badge {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: bold;
-    padding: 4px 10px;
+    padding: 4px 8px;
     border: 1.5px solid #111111;
     border-radius: 20px;
     background: #f4f4f4;
@@ -91,19 +94,22 @@
     color: #ffffff;
   }
 
-  /* Main Workspace Grid (Phone Portrait Default) */
+  .map-jump-btn {
+    border: 1.5px solid #111111;
+    background: #ffffff;
+    color: #111111;
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* Workspace Grid (Phone Portrait: Video + Controls locked on Screen 1) */
   .workspace {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .col-left,
-  .col-right {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
+    gap: 10px;
   }
 
   .panel {
@@ -119,49 +125,177 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 12px;
+    padding: 7px 10px;
     border-bottom: 1.5px solid #e5e5e5;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     letter-spacing: 0.4px;
   }
 
-  .mini-btn {
-    border: 1.5px solid #111111;
-    background: #ffffff;
-    color: #111111;
-    border-radius: 6px;
-    padding: 4px 9px;
-    font-size: 11px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-
-  .mini-btn:active {
-    background: #111111;
-    color: #ffffff;
-  }
-
-  /* Camera Panel */
+  /* Camera & Path HUD */
   .cam-wrap {
     width: 100%;
     aspect-ratio: 16 / 10;
     background: #111111;
     position: relative;
+    overflow: hidden;
   }
 
-  .cam-wrap iframe {
+  #vidFrame {
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: 100%;
     height: 100%;
     border: 0;
-    display: block;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
   }
 
-  /* Telemetry Panel */
+  #pathCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .cam-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    padding: 7px;
+    border-top: 1.5px solid #e5e5e5;
+    background: #ffffff;
+  }
+
+  .tool-btn {
+    padding: 7px 3px;
+    border: 1.5px solid #111111;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .tool-btn.on {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .cal-bar {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 8px 10px;
+    border-top: 1px solid #e5e5e5;
+    background: #fafafa;
+    font-size: 11px;
+    font-weight: bold;
+  }
+
+  .cal-bar.open {
+    display: grid;
+  }
+
+  .cal-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cal-item input {
+    width: 100%;
+    accent-color: #111111;
+  }
+
+  /* Compact 1-Line Telemetry Strip (Phone Only, sits cleanly between video & buttons) */
+  .mini-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    border: 1.5px solid #111111;
+    border-radius: 10px;
+    background: #f8f8f8;
+    font-size: 11px;
+    font-weight: bold;
+  }
+
+  /* Drive Controls Panel */
+  .ctrl-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .btn {
+    height: 60px;
+    border: 2px solid #111111;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: none;
+    transition: background 0.08s, color 0.08s, transform 0.06s;
+  }
+
+  .btn:active,
+  .btn.active {
+    background: #111111;
+    color: #ffffff;
+    transform: scale(0.97);
+  }
+
+  .btn-stop {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .btn-stop:active,
+  .btn-stop.active {
+    background: #444444;
+  }
+
+  .speed-box {
+    border-top: 1.5px solid #e5e5e5;
+    padding-top: 8px;
+  }
+
+  .speed-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #111111;
+    height: 26px;
+    cursor: pointer;
+  }
+
+  /* Full Telemetry Panel */
   .telem-body {
     padding: 10px;
     display: grid;
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 104px 1fr;
     gap: 10px;
     align-items: stretch;
   }
@@ -178,8 +312,8 @@
   }
 
   .dial {
-    width: 58px;
-    height: 58px;
+    width: 54px;
+    height: 54px;
     border: 2px solid #111111;
     border-radius: 50%;
     position: relative;
@@ -196,14 +330,14 @@
   }
 
   #arrow {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     line-height: 1;
     transition: transform 0.15s linear;
   }
 
   #hdgTxt {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     text-align: center;
   }
@@ -237,119 +371,71 @@
   }
 
   /* Map Panel */
+  .mini-btn {
+    border: 1.5px solid #111111;
+    background: #ffffff;
+    color: #111111;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
   #map {
     width: 100%;
-    height: 200px;
+    height: 220px;
     z-index: 1;
   }
 
-  /* Drive Controls Panel */
-  .ctrl-body {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  /* Phone Portrait Ordering: Video -> Mini HUD -> Controls immediately adjacent, Map & Full Telemetry below */
+  .cam-panel   { order: 1; }
+  .mini-hud    { order: 2; }
+  .ctrl-panel  { order: 3; }
+  .map-panel   { order: 4; }
+  .telem-panel { order: 5; }
 
-  .pad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-  }
-
-  .btn {
-    height: 64px;
-    border: 2px solid #111111;
-    border-radius: 12px;
-    background: #ffffff;
-    color: #111111;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    touch-action: none;
-    transition: background 0.08s, color 0.08s, transform 0.06s;
-  }
-
-  .btn:active,
-  .btn.active {
-    background: #111111;
-    color: #ffffff;
-    transform: scale(0.97);
-  }
-
-  .btn-stop {
-    background: #111111;
-    color: #ffffff;
-  }
-
-  .btn-stop:active,
-  .btn-stop.active {
-    background: #444444;
-  }
-
-  .speed-box {
-    border-top: 1.5px solid #e5e5e5;
-    padding-top: 10px;
-  }
-
-  .speed-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    font-weight: bold;
-    margin-bottom: 6px;
-  }
-
-  input[type="range"] {
-    width: 100%;
-    accent-color: #111111;
-    height: 28px;
-    cursor: pointer;
-  }
-
-  /* Tablet & Small Laptop (680px to 899px) */
-  @media (min-width: 680px) and (max-width: 899px) {
-    .col-right {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: stretch;
+  @media (max-width: 899px) and (orientation: portrait) {
+    .cam-wrap {
+      aspect-ratio: 16 / 11;
+      max-height: 40dvh;
     }
 
-    #map {
-      height: 100%;
-      min-height: 260px;
+    .btn {
+      height: 58px;
     }
   }
 
-  /* Phone Landscape Cockpit */
+  /* Phone Landscape Side-by-Side Gamepad Cockpit */
   @media (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
     .app {
       height: 100dvh;
-      padding: 8px;
-      gap: 8px;
+      padding: 6px;
+      gap: 6px;
       overflow: hidden;
     }
 
     .topbar {
-      padding: 6px 10px;
+      padding: 5px 10px;
+    }
+
+    .map-jump-btn,
+    .mini-hud,
+    .map-panel,
+    .telem-panel {
+      display: none;
     }
 
     .workspace {
       flex: 1;
       min-height: 0;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 8px;
-    }
-
-    .col-left,
-    .col-right {
-      min-height: 0;
-      height: 100%;
+      grid-template-columns: 1.4fr 1fr;
       gap: 8px;
     }
 
     .cam-panel {
-      flex: 1;
+      order: 1;
+      height: 100%;
       min-height: 0;
     }
 
@@ -359,31 +445,24 @@
       height: 100%;
     }
 
-    .telem-panel {
-      display: none;
-    }
-
-    .map-panel {
-      display: none;
-    }
-
     .ctrl-panel {
-      flex: 1;
+      order: 2;
+      height: 100%;
       justify-content: center;
     }
 
     .ctrl-body {
-      padding: 10px;
-      gap: 8px;
+      padding: 8px;
+      gap: 6px;
     }
 
     .btn {
-      height: 52px;
-      font-size: 14px;
+      height: 50px;
+      font-size: 13px;
     }
   }
 
-  /* Laptop & Desktop Widescreen Cockpit (900px and up) */
+  /* Laptop & Desktop Full-Screen Ground Control Station (900px and up) */
   @media (min-width: 900px) {
     html, body {
       height: 100dvh;
@@ -392,30 +471,35 @@
 
     .app {
       height: 100dvh;
-      padding: 14px 18px;
+      padding: 12px 16px;
       gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
     }
 
     .kbd-hint {
       display: inline-block;
     }
 
+    .map-jump-btn,
+    .mini-hud {
+      display: none;
+    }
+
     .workspace {
       flex: 1;
       min-height: 0;
       grid-template-columns: minmax(0, 1.65fr) minmax(320px, 390px);
-      gap: 14px;
-    }
-
-    .col-left,
-    .col-right {
-      min-height: 0;
-      height: 100%;
+      grid-template-rows: minmax(0, 1fr) auto;
       gap: 12px;
     }
 
     .cam-panel {
-      flex: 1;
+      grid-column: 1;
+      grid-row: 1;
+      order: initial;
       min-height: 0;
     }
 
@@ -425,8 +509,10 @@
       aspect-ratio: auto;
     }
 
-    .telem-body {
-      grid-template-columns: 118px 1fr;
+    .telem-panel {
+      grid-column: 1;
+      grid-row: 2;
+      order: initial;
     }
 
     .gps-grid {
@@ -434,18 +520,26 @@
     }
 
     .map-panel {
-      flex: 1;
+      grid-column: 2;
+      grid-row: 1;
+      order: initial;
       min-height: 0;
     }
 
     #map {
       flex: 1;
       height: 100%;
-      min-height: 160px;
+      min-height: 150px;
+    }
+
+    .ctrl-panel {
+      grid-column: 2;
+      grid-row: 2;
+      order: initial;
     }
 
     .btn {
-      height: 60px;
+      height: 58px;
     }
   }
 </style>
@@ -455,93 +549,118 @@
     <header class="topbar">
       <div class="brand">
         <h1>GLOBAL BOT CONTROL</h1>
-        <span class="kbd-hint">KEYS: WASD / ARROWS / SPACE TO STOP</span>
+        <span class="kbd-hint">KEYS: WASD / ARROWS / SPACE</span>
       </div>
       <div class="badges">
-        <span class="badge" id="driveBadge">STOPPED</span>
-        <span class="badge" id="cloudBadge">CLOUD OFF</span>
-        <span class="badge" id="botBadge">BOT OFFLINE</span>
+        <span class="badge" id="driveBadge">STOP</span>
+        <span class="badge" id="cloudBadge">CLOUD</span>
+        <span class="badge" id="botBadge">OFFLINE</span>
+        <button class="map-jump-btn" id="mapJumpBtn">MAP</button>
       </div>
     </header>
 
     <main class="workspace">
-      <section class="col-left">
-        <div class="panel cam-panel">
-          <div class="panel-head">
-            <span>LIVE FPV CAMERA</span>
-            <button class="mini-btn" id="reloadVidBtn">RELOAD VIDEO</button>
-          </div>
-          <div class="cam-wrap">
-            <iframe id="vidFrame" allow="autoplay; fullscreen; picture-in-picture"></iframe>
-          </div>
+      <!-- Live Camera + 30cm Path Overlay + Camera Tools -->
+      <section class="panel cam-panel">
+        <div class="cam-wrap" id="camWrap">
+          <iframe id="vidFrame" allow="autoplay; fullscreen; picture-in-picture"></iframe>
+          <canvas id="pathCanvas"></canvas>
         </div>
 
-        <div class="panel telem-panel">
-          <div class="telem-body">
-            <div class="compass-box">
-              <div class="dial">
-                <span class="n">N</span>
-                <div id="arrow">&#8593;</div>
-              </div>
-              <div id="hdgTxt">0 deg N</div>
-            </div>
-            <div class="gps-grid">
-              <div class="stat">
-                <span class="stat-lbl">LATITUDE</span>
-                <span class="stat-val" id="latTxt">Waiting</span>
-              </div>
-              <div class="stat">
-                <span class="stat-lbl">LONGITUDE</span>
-                <span class="stat-val" id="lngTxt">Waiting</span>
-              </div>
-              <div class="stat">
-                <span class="stat-lbl">ACCURACY</span>
-                <span class="stat-val" id="accTxt">0 m</span>
-              </div>
-              <div class="stat">
-                <span class="stat-lbl">SPEED</span>
-                <span class="stat-val" id="spdTxt">0.0 km/h</span>
-              </div>
-            </div>
+        <div class="cam-bar">
+          <button class="tool-btn" id="camSwitchBtn">BACK CAM</button>
+          <button class="tool-btn" id="torchBtn">LIGHT OFF</button>
+          <button class="tool-btn" id="rotateBtn">ROT 0</button>
+          <button class="tool-btn on" id="pathBtn">PATH ON</button>
+          <button class="tool-btn" id="calBtn">CAL 30CM</button>
+          <button class="tool-btn" id="reloadVidBtn">RELOAD</button>
+        </div>
+
+        <div class="cal-bar" id="calBar">
+          <div class="cal-item">
+            <span id="calWidthLbl">30CM BASE WIDTH: 54%</span>
+            <input type="range" id="calWidth" min="22" max="92" value="54">
+          </div>
+          <div class="cal-item">
+            <span id="calHorizonLbl">PATH HORIZON: 44%</span>
+            <input type="range" id="calHorizon" min="20" max="74" value="44">
           </div>
         </div>
       </section>
 
-      <section class="col-right">
-        <div class="panel map-panel">
-          <div class="panel-head">
-            <span>LIVE GPS MAP</span>
-            <button class="mini-btn" id="centerMapBtn">CENTER BOT</button>
-          </div>
-          <div id="map"></div>
+      <!-- Compact 1-Line Telemetry Strip (Phone Portrait) -->
+      <div class="mini-hud">
+        <span id="miniHdg">HDG 0 deg N</span>
+        <span id="miniSpd">0.0 km/h</span>
+        <span id="miniGps">GPS Waiting</span>
+      </div>
+
+      <!-- Drive Controls (Immediately Below Video on Phone) -->
+      <section class="panel ctrl-panel">
+        <div class="panel-head">
+          <span>DRIVE CONTROLS</span>
+          <span id="spdLabel">55% (140/255)</span>
         </div>
+        <div class="ctrl-body">
+          <div class="pad">
+            <div></div>
+            <button class="btn" data-dir="F">FWD</button>
+            <div></div>
 
-        <div class="panel ctrl-panel">
-          <div class="panel-head">
-            <span>DRIVE CONTROLS</span>
-            <span id="spdLabel">55%</span>
+            <button class="btn" data-dir="L">LEFT</button>
+            <button class="btn btn-stop" id="stopBtn">STOP</button>
+            <button class="btn" data-dir="R">RIGHT</button>
+
+            <div></div>
+            <button class="btn" data-dir="B">REV</button>
+            <div></div>
           </div>
-          <div class="ctrl-body">
-            <div class="pad">
-              <div></div>
-              <button class="btn" data-dir="F">FWD</button>
-              <div></div>
 
-              <button class="btn" data-dir="L">LEFT</button>
-              <button class="btn btn-stop" id="stopBtn">STOP</button>
-              <button class="btn" data-dir="R">RIGHT</button>
-
-              <div></div>
-              <button class="btn" data-dir="B">REV</button>
-              <div></div>
+          <div class="speed-box">
+            <div class="speed-row">
+              <span>MOTOR POWER</span>
+              <span id="camStateHint">30 CM CORRIDOR</span>
             </div>
+            <input type="range" id="spd" min="80" max="255" value="140">
+          </div>
+        </div>
+      </section>
 
-            <div class="speed-box">
-              <div class="speed-row">
-                <span>MOTOR POWER</span>
-                <span id="pwmLabel">140 / 255</span>
-              </div>
-              <input type="range" id="spd" min="80" max="255" value="140">
+      <!-- Live GPS Map -->
+      <section class="panel map-panel" id="mapSection">
+        <div class="panel-head">
+          <span>LIVE GPS MAP</span>
+          <button class="mini-btn" id="centerMapBtn">CENTER BOT</button>
+        </div>
+        <div id="map"></div>
+      </section>
+
+      <!-- Full Compass & Coordinates Panel -->
+      <section class="panel telem-panel">
+        <div class="telem-body">
+          <div class="compass-box">
+            <div class="dial">
+              <span class="n">N</span>
+              <div id="arrow">&#8593;</div>
+            </div>
+            <div id="hdgTxt">0 deg N</div>
+          </div>
+          <div class="gps-grid">
+            <div class="stat">
+              <span class="stat-lbl">LATITUDE</span>
+              <span class="stat-val" id="latTxt">Waiting</span>
+            </div>
+            <div class="stat">
+              <span class="stat-lbl">LONGITUDE</span>
+              <span class="stat-val" id="lngTxt">Waiting</span>
+            </div>
+            <div class="stat">
+              <span class="stat-lbl">ACCURACY</span>
+              <span class="stat-val" id="accTxt">0 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-lbl">SPEED</span>
+              <span class="stat-val" id="spdTxt">0.0 km/h</span>
             </div>
           </div>
         </div>
@@ -554,24 +673,69 @@
     MQTT_URL:  'wss://swallow.lmq.cloudamqp.com:443/ws/mqtt',
     MQTT_USER: 'lyzlpbmn:lyzlpbmn',
     MQTT_PASS: 'mw_EvXCcATuYeOCtma164JQV1Qwjm2xa',
-    STREAM_ID: 'mybot9482x'
+    STREAM_ID: 'mybot9482x',
+    BOT_WIDTH_CM: 30
   };
 
   const cloudBadge   = document.getElementById('cloudBadge');
   const botBadge     = document.getElementById('botBadge');
   const driveBadge   = document.getElementById('driveBadge');
+  const camWrap      = document.getElementById('camWrap');
+  const vidFrame     = document.getElementById('vidFrame');
+  const pathCanvas   = document.getElementById('pathCanvas');
+  const ctx          = pathCanvas.getContext('2d');
+
+  const camSwitchBtn = document.getElementById('camSwitchBtn');
+  const torchBtn     = document.getElementById('torchBtn');
+  const rotateBtn    = document.getElementById('rotateBtn');
+  const pathBtn      = document.getElementById('pathBtn');
+  const calBtn       = document.getElementById('calBtn');
+  const reloadVidBtn = document.getElementById('reloadVidBtn');
+  const calBar       = document.getElementById('calBar');
+  const calWidth     = document.getElementById('calWidth');
+  const calHorizon   = document.getElementById('calHorizon');
+  const calWidthLbl  = document.getElementById('calWidthLbl');
+  const calHorizonLbl = document.getElementById('calHorizonLbl');
+
   const arrow        = document.getElementById('arrow');
   const hdgTxt       = document.getElementById('hdgTxt');
   const latTxt       = document.getElementById('latTxt');
   const lngTxt       = document.getElementById('lngTxt');
   const accTxt       = document.getElementById('accTxt');
   const spdTxt       = document.getElementById('spdTxt');
+  const miniHdg      = document.getElementById('miniHdg');
+  const miniSpd      = document.getElementById('miniSpd');
+  const miniGps      = document.getElementById('miniGps');
   const spdInput     = document.getElementById('spd');
   const spdLabel     = document.getElementById('spdLabel');
-  const pwmLabel     = document.getElementById('pwmLabel');
-  const vidFrame     = document.getElementById('vidFrame');
-  const reloadVidBtn = document.getElementById('reloadVidBtn');
+  const camStateHint = document.getElementById('camStateHint');
   const centerMapBtn = document.getElementById('centerMapBtn');
+  const mapJumpBtn   = document.getElementById('mapJumpBtn');
+
+  // Saved Preferences
+  function loadPref(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function savePref(key, val) {
+    try { localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+
+  let currentCam = 'rear';
+  let torchOn    = false;
+  let rotAngle   = Number(loadPref('bot_rot', 0)) % 360;
+  let pathOn     = loadPref('bot_path_on', '1') !== '0';
+  calWidth.value   = Number(loadPref('bot_path_w', 54));
+  calHorizon.value = Number(loadPref('bot_path_h', 44));
+
+  // Steering animation state for imaginary path
+  let activeDir    = null;
+  let holdTimer    = null;
+  let steerTarget  = 0; // -1 left, 0 straight, +1 right
+  let steerCurrent = 0;
+  let animId       = null;
 
   function loadVideo() {
     vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
@@ -580,6 +744,260 @@
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
+  // Edge-to-edge iframe rotation for 0, 90, 180, 270 degrees
+  function applyVideoRotation() {
+    const w = camWrap.clientWidth || 320;
+    const h = camWrap.clientHeight || 200;
+    if (rotAngle === 90 || rotAngle === 270) {
+      vidFrame.style.width  = h + 'px';
+      vidFrame.style.height = w + 'px';
+    } else {
+      vidFrame.style.width  = w + 'px';
+      vidFrame.style.height = h + 'px';
+    }
+    vidFrame.style.transform = 'translate(-50%, -50%) rotate(' + rotAngle + 'deg)';
+    rotateBtn.textContent = 'ROT ' + rotAngle;
+    rotateBtn.classList.toggle('on', rotAngle !== 0);
+  }
+
+  rotateBtn.addEventListener('click', () => {
+    rotAngle = (rotAngle + 90) % 360;
+    savePref('bot_rot', rotAngle);
+    applyVideoRotation();
+  });
+
+  // 30 cm Self-Driving Imaginary Path Renderer
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = camWrap.clientWidth || 320;
+    const h = camWrap.clientHeight || 200;
+    pathCanvas.width  = Math.round(w * dpr);
+    pathCanvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function quadPoint(p0, p1, p2, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+      y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
+    };
+  }
+
+  function drawImaginaryPath() {
+    const w = camWrap.clientWidth || 320;
+    const h = camWrap.clientHeight || 200;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!pathOn) return;
+
+    // Smooth steering curve transition
+    steerCurrent += (steerTarget - steerCurrent) * 0.16;
+    if (Math.abs(steerTarget - steerCurrent) < 0.004) steerCurrent = steerTarget;
+
+    const baseHalfW = (w * (Number(calWidth.value) / 100)) / 2;
+    const topHalfW  = baseHalfW * 0.28;
+    const bottomY   = h - 4;
+    const topY      = h * (Number(calHorizon.value) / 100);
+    const midY      = bottomY - (bottomY - topY) * 0.48;
+    const cx        = w / 2;
+    const curveMax  = w * 0.28 * steerCurrent;
+
+    const L0 = { x: cx - baseHalfW, y: bottomY };
+    const L1 = { x: cx - (baseHalfW * 0.62) + curveMax * 0.35, y: midY };
+    const L2 = { x: cx - topHalfW + curveMax, y: topY };
+
+    const R0 = { x: cx + baseHalfW, y: bottomY };
+    const R1 = { x: cx + (baseHalfW * 0.62) + curveMax * 0.35, y: midY };
+    const R2 = { x: cx + topHalfW + curveMax, y: topY };
+
+    const C0 = { x: cx, y: bottomY };
+    const C1 = { x: cx + curveMax * 0.35, y: midY };
+    const C2 = { x: cx + curveMax, y: topY };
+
+    const isRev = (activeDir === 'B');
+    const railColor = isRev ? 'rgba(255, 193, 7, 0.95)' : 'rgba(0, 229, 255, 0.92)';
+    const fillTop   = isRev ? 'rgba(255, 152, 0, 0.05)' : 'rgba(0, 229, 255, 0.05)';
+    const fillBot   = isRev ? 'rgba(255, 82, 82, 0.24)' : 'rgba(0, 229, 255, 0.22)';
+
+    // Translucent driving corridor fill
+    const grad = ctx.createLinearGradient(0, bottomY, 0, topY);
+    grad.addColorStop(0, fillBot);
+    grad.addColorStop(1, fillTop);
+
+    ctx.beginPath();
+    ctx.moveTo(L0.x, L0.y);
+    ctx.quadraticCurveTo(L1.x, L1.y, L2.x, L2.y);
+    ctx.lineTo(R2.x, R2.y);
+    ctx.quadraticCurveTo(R1.x, R1.y, R0.x, R0.y);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Subtle 5cm side clearance guide lines (dashed)
+    const margin = Math.max(8, baseHalfW * 0.14);
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(L0.x - margin, L0.y);
+    ctx.quadraticCurveTo(L1.x - margin * 0.6, L1.y, L2.x - margin * 0.3, L2.y);
+    ctx.moveTo(R0.x + margin, R0.y);
+    ctx.quadraticCurveTo(R1.x + margin * 0.6, R1.y, R2.x + margin * 0.3, R2.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Primary 30 cm wheel-track rails
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = railColor;
+    ctx.beginPath();
+    ctx.moveTo(L0.x, L0.y);
+    ctx.quadraticCurveTo(L1.x, L1.y, L2.x, L2.y);
+    ctx.moveTo(R0.x, R0.y);
+    ctx.quadraticCurveTo(R1.x, R1.y, R2.x, R2.y);
+    ctx.stroke();
+
+    // Center dashed trajectory line
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(C0.x, C0.y);
+    ctx.quadraticCurveTo(C1.x, C1.y, C2.x, C2.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Distance bars: 0.5m (close), 1.0m (caution), 2.0m (clear)
+    const markers = [
+      { t: 0.22, label: '0.5m', color: '#ff5252' },
+      { t: 0.52, label: '1.0m', color: '#ffc107' },
+      { t: 0.86, label: '2.0m', color: '#00e676' }
+    ];
+
+    ctx.font = 'bold 11px Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+
+    markers.forEach(m => {
+      const pL = quadPoint(L0, L1, L2, m.t);
+      const pR = quadPoint(R0, R1, R2, m.t);
+
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+
+      // Label badge on right rail
+      const tx = pR.x + 6;
+      const ty = pR.y;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(tx - 3, ty - 8, 34, 16);
+      ctx.fillStyle = m.color;
+      ctx.fillText(m.label, tx, ty);
+    });
+
+    // Bottom 30 cm robot width indicator
+    const tagY = bottomY - 12;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(cx - 28, tagY - 9, 56, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(CONFIG.BOT_WIDTH_CM + ' cm', cx, tagY);
+    ctx.textAlign = 'start';
+  }
+
+  function animatePath() {
+    drawImaginaryPath();
+    if (pathOn) {
+      animId = requestAnimationFrame(animatePath);
+    } else {
+      animId = null;
+    }
+  }
+
+  function updatePathUI() {
+    pathBtn.textContent = pathOn ? 'PATH ON' : 'PATH OFF';
+    pathBtn.classList.toggle('on', pathOn);
+    calWidthLbl.textContent   = '30CM BASE WIDTH: ' + calWidth.value + '%';
+    calHorizonLbl.textContent = 'PATH HORIZON: ' + calHorizon.value + '%';
+
+    if (pathOn && !animId) {
+      animatePath();
+    } else if (!pathOn) {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      ctx.clearRect(0, 0, pathCanvas.width, pathCanvas.height);
+    }
+  }
+
+  pathBtn.addEventListener('click', () => {
+    pathOn = !pathOn;
+    savePref('bot_path_on', pathOn ? '1' : '0');
+    updatePathUI();
+  });
+
+  calBtn.addEventListener('click', () => {
+    const open = calBar.classList.toggle('open');
+    calBtn.classList.toggle('on', open);
+    setTimeout(() => {
+      applyVideoRotation();
+      resizeCanvas();
+    }, 50);
+  });
+
+  calWidth.addEventListener('input', () => {
+    savePref('bot_path_w', calWidth.value);
+    updatePathUI();
+  });
+
+  calHorizon.addEventListener('input', () => {
+    savePref('bot_path_h', calHorizon.value);
+    updatePathUI();
+  });
+
+  // Phone Camera & Flashlight UI Helpers
+  function updatePhoneControlsUI() {
+    camSwitchBtn.textContent = (currentCam === 'rear') ? 'BACK CAM' : 'FRONT CAM';
+    camSwitchBtn.classList.toggle('on', currentCam === 'front');
+
+    torchBtn.textContent = torchOn ? 'LIGHT ON' : 'LIGHT OFF';
+    torchBtn.classList.toggle('on', torchOn);
+  }
+
+  function sendPhoneCmd(payload) {
+    if (!client || !client.connected) return;
+    client.publish('bot/phone', JSON.stringify(payload), { qos: 0 });
+  }
+
+  camSwitchBtn.addEventListener('click', () => {
+    currentCam = (currentCam === 'rear') ? 'front' : 'rear';
+    if (currentCam === 'front') torchOn = false;
+    updatePhoneControlsUI();
+    camStateHint.textContent = 'SWITCHING TO ' + (currentCam === 'rear' ? 'BACK' : 'FRONT') + '...';
+    sendPhoneCmd({ cmd: 'camera', value: currentCam });
+  });
+
+  torchBtn.addEventListener('click', () => {
+    if (currentCam !== 'rear') {
+      camStateHint.textContent = 'LIGHT NEEDS BACK CAM';
+      return;
+    }
+    torchOn = !torchOn;
+    updatePhoneControlsUI();
+    camStateHint.textContent = torchOn ? 'LIGHT ON' : 'LIGHT OFF';
+    sendPhoneCmd({ cmd: 'torch', value: torchOn });
+  });
+
+  mapJumpBtn.addEventListener('click', () => {
+    document.getElementById('mapSection').scrollIntoView({ behavior: 'smooth' });
+  });
+
   // Initialize Leaflet Map
   const map = L.map('map', { zoomControl: true }).setView([7.3399, -2.3268], 15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -587,7 +1005,7 @@
     attribution: 'OSM'
   }).addTo(map);
 
-  let botMarker = null;
+  let botMarker  = null;
   let lastCoords = null;
   let autoFollow = true;
 
@@ -595,18 +1013,21 @@
 
   centerMapBtn.addEventListener('click', () => {
     autoFollow = true;
-    if (lastCoords) {
-      map.setView(lastCoords, 18);
-    }
+    if (lastCoords) map.setView(lastCoords, 18);
   });
 
-  // Keep map tiles crisp whenever screen rotates or resizes
-  function refreshMapSize() {
+  function handleLayoutResize() {
+    applyVideoRotation();
+    resizeCanvas();
+    if (pathOn) drawImaginaryPath();
     setTimeout(() => map.invalidateSize(), 180);
   }
-  window.addEventListener('resize', refreshMapSize);
-  window.addEventListener('orientationchange', refreshMapSize);
-  refreshMapSize();
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(handleLayoutResize).observe(camWrap);
+  }
+  window.addEventListener('resize', handleLayoutResize);
+  window.addEventListener('orientationchange', () => setTimeout(handleLayoutResize, 220));
 
   function cardinal(deg) {
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -625,7 +1046,8 @@
   client.on('connect', () => {
     cloudBadge.textContent = 'CLOUD ON';
     cloudBadge.classList.add('live');
-    client.subscribe(['bot/status', 'bot/telemetry']);
+    client.subscribe(['bot/status', 'bot/telemetry', 'bot/phone_state']);
+    sendPhoneCmd({ cmd: 'sync' });
   });
 
   client.on('close', () => {
@@ -637,21 +1059,37 @@
     const text = message.toString();
     if (topic === 'bot/status') {
       const online = (text === 'ONLINE');
-      botBadge.textContent = online ? 'BOT ONLINE' : 'BOT OFFLINE';
+      botBadge.textContent = online ? 'BOT ON' : 'OFFLINE';
       botBadge.classList.toggle('live', online);
+    } else if (topic === 'bot/phone_state') {
+      try {
+        const st = JSON.parse(text);
+        if (st.camera === 'rear' || st.camera === 'front') currentCam = st.camera;
+        if (typeof st.torch === 'boolean') torchOn = st.torch;
+        updatePhoneControlsUI();
+        camStateHint.textContent = (currentCam === 'rear' ? 'BACK CAM' : 'FRONT CAM') +
+                                   (torchOn ? ' + LIGHT' : ' | 30 CM');
+      } catch (e) {}
     } else if (topic === 'bot/telemetry') {
       try {
         const data = JSON.parse(text);
         if (typeof data.hdg === 'number') {
+          const card = cardinal(data.hdg);
           arrow.style.transform = 'rotate(' + data.hdg + 'deg)';
-          hdgTxt.textContent = data.hdg + ' deg ' + cardinal(data.hdg);
+          hdgTxt.textContent  = data.hdg + ' deg ' + card;
+          miniHdg.textContent = 'HDG ' + data.hdg + ' deg ' + card;
         }
         if (data.lat !== null && data.lng !== null) {
           lastCoords = [data.lat, data.lng];
-          latTxt.textContent = data.lat.toFixed(6);
-          lngTxt.textContent = data.lng.toFixed(6);
-          accTxt.textContent = (data.acc || 0) + ' m';
-          spdTxt.textContent = (data.spd || 0).toFixed(1) + ' km/h';
+          const acc = data.acc || 0;
+          const spd = (data.spd || 0).toFixed(1);
+
+          latTxt.textContent  = data.lat.toFixed(6);
+          lngTxt.textContent  = data.lng.toFixed(6);
+          accTxt.textContent  = acc + ' m';
+          spdTxt.textContent  = spd + ' km/h';
+          miniSpd.textContent = spd + ' km/h';
+          miniGps.textContent = 'GPS ' + acc + 'm';
 
           if (!botMarker) {
             botMarker = L.marker(lastCoords).addTo(map);
@@ -666,21 +1104,22 @@
   });
 
   // Drive Controls + 250 ms Watchdog Heartbeat
-  let activeDir = null;
-  let holdTimer = null;
-
   function updateSpeedLabel() {
     const val = Number(spdInput.value);
-    spdLabel.textContent = Math.round((val / 255) * 100) + '%';
-    pwmLabel.textContent = val + ' / 255';
+    const pct = Math.round((val / 255) * 100);
+    spdLabel.textContent = pct + '% (' + val + '/255)';
   }
   spdInput.addEventListener('input', updateSpeedLabel);
   updateSpeedLabel();
 
   function setDriveBadge(dir) {
-    const labels = { F: 'DRIVING FWD', B: 'DRIVING REV', L: 'TURNING LEFT', R: 'TURNING RIGHT', S: 'STOPPED' };
-    driveBadge.textContent = labels[dir] || 'STOPPED';
+    const labels = { F: 'FWD', B: 'REV', L: 'LEFT', R: 'RIGHT', S: 'STOP' };
+    driveBadge.textContent = labels[dir] || 'STOP';
     driveBadge.classList.toggle('live', dir !== 'S');
+
+    if (dir === 'L') steerTarget = -1;
+    else if (dir === 'R') steerTarget = 1;
+    else steerTarget = 0;
   }
 
   function sendDrive(dir) {
@@ -708,6 +1147,8 @@
     if (activeDir !== null) {
       activeDir = null;
       sendDrive('S');
+    } else {
+      setDriveBadge('S');
     }
   }
 
@@ -757,10 +1198,14 @@
 
   window.addEventListener('keyup', e => {
     const dir = keyMap[e.key];
-    if (dir && activeDir === dir) {
-      stopMove();
-    }
+    if (dir && activeDir === dir) stopMove();
   });
+
+  // Initial Draw
+  updatePhoneControlsUI();
+  applyVideoRotation();
+  resizeCanvas();
+  updatePathUI();
 </script>
 </body>
 </html>
