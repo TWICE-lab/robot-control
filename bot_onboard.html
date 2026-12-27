@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Onboard Telemetry</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #ffffff; color: #111111; padding: 16px; display: flex; justify-content: center; }
+  .card { width: 100%; max-width: 420px; border: 2px solid #111111; border-radius: 14px; padding: 16px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #dddddd; }
+  h1 { font-size: 16px; }
+  .badge { font-size: 11px; font-weight: bold; padding: 4px 10px; border: 1px solid #111111; border-radius: 20px; background: #f4f4f4; }
+  button { width: 100%; padding: 14px; border: 2px solid #111111; border-radius: 10px; background: #111111; color: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .box { border: 1.5px solid #111111; border-radius: 10px; padding: 10px; }
+  .lbl { font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: bold; }
+  .val { font-size: 15px; font-weight: bold; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13px; font-weight: bold; }
+  .row input { width: 90px; padding: 6px; border: 1.5px solid #111111; border-radius: 6px; text-align: center; font-weight: bold; }
+  .cam { width: 100%; aspect-ratio: 4 / 3; border: 2px solid #111111; border-radius: 10px; overflow: hidden; background: #111111; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .note { margin-top: 10px; font-size: 12px; color: #555555; line-height: 1.4; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <h1>BOT ONBOARD NODE</h1>
+      <span class="badge" id="mqttBadge">OFFLINE</span>
+    </div>
+
+    <button id="startBtn">START GPS, COMPASS AND VIDEO</button>
+
+    <div class="grid">
+      <div class="box"><div class="lbl">LATITUDE</div><div class="val" id="latVal">0.000000</div></div>
+      <div class="box"><div class="lbl">LONGITUDE</div><div class="val" id="lngVal">0.000000</div></div>
+      <div class="box"><div class="lbl">COMPASS HEADING</div><div class="val" id="hdgVal">0 deg</div></div>
+      <div class="box"><div class="lbl">GPS ACCURACY</div><div class="val" id="accVal">Waiting</div></div>
+    </div>
+
+    <div class="row">
+      <label for="offsetInput">COMPASS MOUNT OFFSET (DEG)</label>
+      <input type="number" id="offsetInput" value="0" min="-180" max="360">
+    </div>
+
+    <div class="cam">
+      <iframe id="camFrame" allow="camera; microphone; autoplay"></iframe>
+    </div>
+
+    <div class="note">Keep this screen open on the robot. Move the phone in a figure 8 once before driving to calibrate the magnetometer.</div>
+  </div>
+
+<script>
+  const CONFIG = {
+    MQTT_URL:  'wss://swallow.lmq.cloudamqp.com:443/ws/mqtt',
+    MQTT_USER: 'lyzlpbmn:lyzlpbmn',
+    MQTT_PASS: 'mw_EvXCcATuYeOCtma164JQV1Qwjm2xa',
+    STREAM_ID: 'mybot9482x'
+  };
+
+  const mqttBadge   = document.getElementById('mqttBadge');
+  const latVal      = document.getElementById('latVal');
+  const lngVal      = document.getElementById('lngVal');
+  const hdgVal      = document.getElementById('hdgVal');
+  const accVal      = document.getElementById('accVal');
+  const offsetInput = document.getElementById('offsetInput');
+  const camFrame    = document.getElementById('camFrame');
+  const startBtn    = document.getElementById('startBtn');
+
+  let telemetry = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
+  let client = null;
+  let started = false;
+
+  function connectMqtt() {
+    client = mqtt.connect(CONFIG.MQTT_URL, {
+      username: CONFIG.MQTT_USER,
+      password: CONFIG.MQTT_PASS,
+      protocolVersion: 4,
+      clientId: 'BotPhone_' + Math.random().toString(16).slice(2, 8),
+      reconnectPeriod: 3000
+    });
+
+    client.on('connect', () => { mqttBadge.textContent = 'ONLINE'; });
+    client.on('close',   () => { mqttBadge.textContent = 'RECONNECTING'; });
+    client.on('error',   () => { mqttBadge.textContent = 'ERROR'; });
+  }
+
+  function handleOrientation(e) {
+    let rawHeading = null;
+    if (typeof e.webkitCompassHeading === 'number') {
+      rawHeading = e.webkitCompassHeading;
+    } else if (e.alpha !== null) {
+      rawHeading = (360 - e.alpha) % 360;
+    }
+    if (rawHeading === null || isNaN(rawHeading)) return;
+
+    const offset = parseFloat(offsetInput.value) || 0;
+    const hdg = Math.round((rawHeading + offset + 360) % 360);
+    telemetry.hdg = hdg;
+    hdgVal.textContent = hdg + ' deg';
+  }
+
+  async function startOnboard() {
+    if (started) return;
+    started = true;
+    startBtn.textContent = 'ONBOARD LINK ACTIVE';
+
+    if ('wakeLock' in navigator) {
+      try { await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+
+    connectMqtt();
+
+    camFrame.src = 'https://vdo.ninja/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
+                   '&cleanoutput&autostart&quality=1&facingmode=environment';
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.watchPosition(
+        pos => {
+          telemetry.lat = Number(pos.coords.latitude.toFixed(6));
+          telemetry.lng = Number(pos.coords.longitude.toFixed(6));
+          telemetry.acc = Math.round(pos.coords.accuracy);
+          telemetry.spd = pos.coords.speed ? Number((pos.coords.speed * 3.6).toFixed(1)) : 0;
+
+          latVal.textContent = telemetry.lat.toFixed(6);
+          lngVal.textContent = telemetry.lng.toFixed(6);
+          accVal.textContent = telemetry.acc + ' m';
+        },
+        err => { accVal.textContent = 'GPS Error'; },
+        { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+      );
+    }
+
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res === 'granted') {
+          window.addEventListener('deviceorientation', handleOrientation, true);
+        }
+      } catch (e) {}
+    } else {
+      window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+      window.addEventListener('deviceorientation', e => {
+        if (e.absolute) handleOrientation(e);
+      }, true);
+    }
+
+    setInterval(() => {
+      if (client && client.connected) {
+        client.publish('bot/telemetry', JSON.stringify(telemetry), { qos: 0 });
+      }
+    }, 500);
+  }
+
+  startBtn.addEventListener('click', startOnboard);
+</script>
+</body>
+</html>

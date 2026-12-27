@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Global Bot Control</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: #ffffff;
+    color: #111111;
+    width: 100%;
+    min-height: 100dvh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header Bar */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 2px solid #111111;
+    border-radius: 12px;
+    background: #ffffff;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    letter-spacing: 0.6px;
+  }
+
+  .kbd-hint {
+    display: none;
+    font-size: 11px;
+    color: #555555;
+    padding: 3px 8px;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+  }
+
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border: 1.5px solid #111111;
+    border-radius: 20px;
+    background: #f4f4f4;
+    color: #111111;
+    white-space: nowrap;
+  }
+
+  .badge.live {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  /* Main Workspace Grid (Phone Portrait Default) */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .col-left,
+  .col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .panel {
+    border: 2px solid #111111;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1.5px solid #e5e5e5;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+  }
+
+  .mini-btn {
+    border: 1.5px solid #111111;
+    background: #ffffff;
+    color: #111111;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .mini-btn:active {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  /* Camera Panel */
+  .cam-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #111111;
+    position: relative;
+  }
+
+  .cam-wrap iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  /* Telemetry Panel */
+  .telem-body {
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .compass-box {
+    border: 1.5px solid #111111;
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .dial {
+    width: 58px;
+    height: 58px;
+    border: 2px solid #111111;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial .n {
+    position: absolute;
+    top: 2px;
+    font-size: 9px;
+    font-weight: bold;
+  }
+
+  #arrow {
+    font-size: 24px;
+    font-weight: bold;
+    line-height: 1;
+    transition: transform 0.15s linear;
+  }
+
+  #hdgTxt {
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  .gps-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat {
+    border: 1.5px solid #111111;
+    border-radius: 8px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    color: #555555;
+    font-weight: bold;
+    margin-bottom: 2px;
+  }
+
+  .stat-val {
+    font-size: 13px;
+    font-weight: bold;
+    word-break: break-all;
+  }
+
+  /* Map Panel */
+  #map {
+    width: 100%;
+    height: 200px;
+    z-index: 1;
+  }
+
+  /* Drive Controls Panel */
+  .ctrl-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .btn {
+    height: 64px;
+    border: 2px solid #111111;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: none;
+    transition: background 0.08s, color 0.08s, transform 0.06s;
+  }
+
+  .btn:active,
+  .btn.active {
+    background: #111111;
+    color: #ffffff;
+    transform: scale(0.97);
+  }
+
+  .btn-stop {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .btn-stop:active,
+  .btn-stop.active {
+    background: #444444;
+  }
+
+  .speed-box {
+    border-top: 1.5px solid #e5e5e5;
+    padding-top: 10px;
+  }
+
+  .speed-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #111111;
+    height: 28px;
+    cursor: pointer;
+  }
+
+  /* Tablet & Small Laptop (680px to 899px) */
+  @media (min-width: 680px) and (max-width: 899px) {
+    .col-right {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+    }
+
+    #map {
+      height: 100%;
+      min-height: 260px;
+    }
+  }
+
+  /* Phone Landscape Cockpit */
+  @media (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
+    .app {
+      height: 100dvh;
+      padding: 8px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      padding: 6px 10px;
+    }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+    }
+
+    .col-left,
+    .col-right {
+      min-height: 0;
+      height: 100%;
+      gap: 8px;
+    }
+
+    .cam-panel {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .cam-wrap {
+      flex: 1;
+      aspect-ratio: auto;
+      height: 100%;
+    }
+
+    .telem-panel {
+      display: none;
+    }
+
+    .map-panel {
+      display: none;
+    }
+
+    .ctrl-panel {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .ctrl-body {
+      padding: 10px;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 52px;
+      font-size: 14px;
+    }
+  }
+
+  /* Laptop & Desktop Widescreen Cockpit (900px and up) */
+  @media (min-width: 900px) {
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100dvh;
+      padding: 14px 18px;
+      gap: 12px;
+    }
+
+    .kbd-hint {
+      display: inline-block;
+    }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 390px);
+      gap: 14px;
+    }
+
+    .col-left,
+    .col-right {
+      min-height: 0;
+      height: 100%;
+      gap: 12px;
+    }
+
+    .cam-panel {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .cam-wrap {
+      flex: 1;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+
+    .telem-body {
+      grid-template-columns: 118px 1fr;
+    }
+
+    .gps-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .map-panel {
+      flex: 1;
+      min-height: 0;
+    }
+
+    #map {
+      flex: 1;
+      height: 100%;
+      min-height: 160px;
+    }
+
+    .btn {
+      height: 60px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>GLOBAL BOT CONTROL</h1>
+        <span class="kbd-hint">KEYS: WASD / ARROWS / SPACE TO STOP</span>
+      </div>
+      <div class="badges">
+        <span class="badge" id="driveBadge">STOPPED</span>
+        <span class="badge" id="cloudBadge">CLOUD OFF</span>
+        <span class="badge" id="botBadge">BOT OFFLINE</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="col-left">
+        <div class="panel cam-panel">
+          <div class="panel-head">
+            <span>LIVE FPV CAMERA</span>
+            <button class="mini-btn" id="reloadVidBtn">RELOAD VIDEO</button>
+          </div>
+          <div class="cam-wrap">
+            <iframe id="vidFrame" allow="autoplay; fullscreen; picture-in-picture"></iframe>
+          </div>
+        </div>
+
+        <div class="panel telem-panel">
+          <div class="telem-body">
+            <div class="compass-box">
+              <div class="dial">
+                <span class="n">N</span>
+                <div id="arrow">&#8593;</div>
+              </div>
+              <div id="hdgTxt">0 deg N</div>
+            </div>
+            <div class="gps-grid">
+              <div class="stat">
+                <span class="stat-lbl">LATITUDE</span>
+                <span class="stat-val" id="latTxt">Waiting</span>
+              </div>
+              <div class="stat">
+                <span class="stat-lbl">LONGITUDE</span>
+                <span class="stat-val" id="lngTxt">Waiting</span>
+              </div>
+              <div class="stat">
+                <span class="stat-lbl">ACCURACY</span>
+                <span class="stat-val" id="accTxt">0 m</span>
+              </div>
+              <div class="stat">
+                <span class="stat-lbl">SPEED</span>
+                <span class="stat-val" id="spdTxt">0.0 km/h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-right">
+        <div class="panel map-panel">
+          <div class="panel-head">
+            <span>LIVE GPS MAP</span>
+            <button class="mini-btn" id="centerMapBtn">CENTER BOT</button>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="panel ctrl-panel">
+          <div class="panel-head">
+            <span>DRIVE CONTROLS</span>
+            <span id="spdLabel">55%</span>
+          </div>
+          <div class="ctrl-body">
+            <div class="pad">
+              <div></div>
+              <button class="btn" data-dir="F">FWD</button>
+              <div></div>
+
+              <button class="btn" data-dir="L">LEFT</button>
+              <button class="btn btn-stop" id="stopBtn">STOP</button>
+              <button class="btn" data-dir="R">RIGHT</button>
+
+              <div></div>
+              <button class="btn" data-dir="B">REV</button>
+              <div></div>
+            </div>
+
+            <div class="speed-box">
+              <div class="speed-row">
+                <span>MOTOR POWER</span>
+                <span id="pwmLabel">140 / 255</span>
+              </div>
+              <input type="range" id="spd" min="80" max="255" value="140">
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+  const CONFIG = {
+    MQTT_URL:  'wss://swallow.lmq.cloudamqp.com:443/ws/mqtt',
+    MQTT_USER: 'lyzlpbmn:lyzlpbmn',
+    MQTT_PASS: 'mw_EvXCcATuYeOCtma164JQV1Qwjm2xa',
+    STREAM_ID: 'mybot9482x'
+  };
+
+  const cloudBadge   = document.getElementById('cloudBadge');
+  const botBadge     = document.getElementById('botBadge');
+  const driveBadge   = document.getElementById('driveBadge');
+  const arrow        = document.getElementById('arrow');
+  const hdgTxt       = document.getElementById('hdgTxt');
+  const latTxt       = document.getElementById('latTxt');
+  const lngTxt       = document.getElementById('lngTxt');
+  const accTxt       = document.getElementById('accTxt');
+  const spdTxt       = document.getElementById('spdTxt');
+  const spdInput     = document.getElementById('spd');
+  const spdLabel     = document.getElementById('spdLabel');
+  const pwmLabel     = document.getElementById('pwmLabel');
+  const vidFrame     = document.getElementById('vidFrame');
+  const reloadVidBtn = document.getElementById('reloadVidBtn');
+  const centerMapBtn = document.getElementById('centerMapBtn');
+
+  function loadVideo() {
+    vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
+                   '&cleanoutput&autoplay&t=' + Date.now();
+  }
+  reloadVidBtn.addEventListener('click', loadVideo);
+  loadVideo();
+
+  // Initialize Leaflet Map
+  const map = L.map('map', { zoomControl: true }).setView([7.3399, -2.3268], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: 'OSM'
+  }).addTo(map);
+
+  let botMarker = null;
+  let lastCoords = null;
+  let autoFollow = true;
+
+  map.on('dragstart', () => { autoFollow = false; });
+
+  centerMapBtn.addEventListener('click', () => {
+    autoFollow = true;
+    if (lastCoords) {
+      map.setView(lastCoords, 18);
+    }
+  });
+
+  // Keep map tiles crisp whenever screen rotates or resizes
+  function refreshMapSize() {
+    setTimeout(() => map.invalidateSize(), 180);
+  }
+  window.addEventListener('resize', refreshMapSize);
+  window.addEventListener('orientationchange', refreshMapSize);
+  refreshMapSize();
+
+  function cardinal(deg) {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  // CloudAMQP LavinMQ Connection over WSS
+  const client = mqtt.connect(CONFIG.MQTT_URL, {
+    username: CONFIG.MQTT_USER,
+    password: CONFIG.MQTT_PASS,
+    protocolVersion: 4,
+    clientId: 'RemoteCtrl_' + Math.random().toString(16).slice(2, 8),
+    reconnectPeriod: 3000
+  });
+
+  client.on('connect', () => {
+    cloudBadge.textContent = 'CLOUD ON';
+    cloudBadge.classList.add('live');
+    client.subscribe(['bot/status', 'bot/telemetry']);
+  });
+
+  client.on('close', () => {
+    cloudBadge.textContent = 'CLOUD OFF';
+    cloudBadge.classList.remove('live');
+  });
+
+  client.on('message', (topic, message) => {
+    const text = message.toString();
+    if (topic === 'bot/status') {
+      const online = (text === 'ONLINE');
+      botBadge.textContent = online ? 'BOT ONLINE' : 'BOT OFFLINE';
+      botBadge.classList.toggle('live', online);
+    } else if (topic === 'bot/telemetry') {
+      try {
+        const data = JSON.parse(text);
+        if (typeof data.hdg === 'number') {
+          arrow.style.transform = 'rotate(' + data.hdg + 'deg)';
+          hdgTxt.textContent = data.hdg + ' deg ' + cardinal(data.hdg);
+        }
+        if (data.lat !== null && data.lng !== null) {
+          lastCoords = [data.lat, data.lng];
+          latTxt.textContent = data.lat.toFixed(6);
+          lngTxt.textContent = data.lng.toFixed(6);
+          accTxt.textContent = (data.acc || 0) + ' m';
+          spdTxt.textContent = (data.spd || 0).toFixed(1) + ' km/h';
+
+          if (!botMarker) {
+            botMarker = L.marker(lastCoords).addTo(map);
+            map.setView(lastCoords, 18);
+          } else {
+            botMarker.setLatLng(lastCoords);
+            if (autoFollow) map.panTo(lastCoords);
+          }
+        }
+      } catch (e) {}
+    }
+  });
+
+  // Drive Controls + 250 ms Watchdog Heartbeat
+  let activeDir = null;
+  let holdTimer = null;
+
+  function updateSpeedLabel() {
+    const val = Number(spdInput.value);
+    spdLabel.textContent = Math.round((val / 255) * 100) + '%';
+    pwmLabel.textContent = val + ' / 255';
+  }
+  spdInput.addEventListener('input', updateSpeedLabel);
+  updateSpeedLabel();
+
+  function setDriveBadge(dir) {
+    const labels = { F: 'DRIVING FWD', B: 'DRIVING REV', L: 'TURNING LEFT', R: 'TURNING RIGHT', S: 'STOPPED' };
+    driveBadge.textContent = labels[dir] || 'STOPPED';
+    driveBadge.classList.toggle('live', dir !== 'S');
+  }
+
+  function sendDrive(dir) {
+    setDriveBadge(dir);
+    if (!client.connected) return;
+    const payload = (dir === 'S') ? 'S,0' : (dir + ',' + spdInput.value);
+    client.publish('bot/cmd', payload, { qos: 0 });
+  }
+
+  function startMove(dir, btn) {
+    if (activeDir === dir) return;
+    stopMove();
+    activeDir = dir;
+    if (btn) btn.classList.add('active');
+    sendDrive(dir);
+    holdTimer = setInterval(() => sendDrive(dir), 250);
+  }
+
+  function stopMove() {
+    if (holdTimer) {
+      clearInterval(holdTimer);
+      holdTimer = null;
+    }
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    if (activeDir !== null) {
+      activeDir = null;
+      sendDrive('S');
+    }
+  }
+
+  document.querySelectorAll('.btn[data-dir]').forEach(btn => {
+    const dir = btn.getAttribute('data-dir');
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId);
+      startMove(dir, btn);
+    });
+    btn.addEventListener('pointerup', stopMove);
+    btn.addEventListener('pointercancel', stopMove);
+  });
+
+  document.getElementById('stopBtn').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    activeDir = 'FORCE';
+    stopMove();
+  });
+
+  window.addEventListener('blur', stopMove);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMove();
+  });
+
+  const keyMap = {
+    ArrowUp: 'F', w: 'F', W: 'F',
+    ArrowDown: 'B', s: 'B', S: 'B',
+    ArrowLeft: 'L', a: 'L', A: 'L',
+    ArrowRight: 'R', d: 'R', D: 'R'
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      activeDir = 'FORCE';
+      stopMove();
+      return;
+    }
+    const dir = keyMap[e.key];
+    if (dir) {
+      e.preventDefault();
+      startMove(dir, document.querySelector('.btn[data-dir="' + dir + '"]'));
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const dir = keyMap[e.key];
+    if (dir && activeDir === dir) {
+      stopMove();
+    }
+  });
+</script>
+</body>
+</html>
