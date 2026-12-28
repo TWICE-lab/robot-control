@@ -9,13 +9,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
   body { background: #ffffff; color: #111111; padding: 14px; display: flex; justify-content: center; }
   .card { width: 100%; max-width: 430px; border: 2px solid #111111; border-radius: 14px; padding: 16px; }
-  .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #dddddd; }
-  h1 { font-size: 16px; }
-  .badge { font-size: 11px; font-weight: bold; padding: 4px 10px; border: 1.5px solid #111111; border-radius: 20px; background: #f4f4f4; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #dddddd; }
+  h1 { font-size: 15px; }
+  .badges { display: flex; gap: 6px; }
+  .badge { font-size: 10px; font-weight: bold; padding: 4px 8px; border: 1.5px solid #111111; border-radius: 20px; background: #f4f4f4; }
   .badge.live { background: #111111; color: #ffffff; }
   .main-btn { width: 100%; padding: 14px; border: 2px solid #111111; border-radius: 10px; background: #111111; color: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
-  .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .sub-btn { padding: 10px; border: 1.5px solid #111111; border-radius: 8px; background: #ffffff; color: #111111; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .ctrl-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sub-btn { padding: 10px 6px; border: 1.5px solid #111111; border-radius: 8px; background: #ffffff; color: #111111; font-size: 11px; font-weight: bold; cursor: pointer; }
   .sub-btn.on { background: #111111; color: #ffffff; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .box { border: 1.5px solid #111111; border-radius: 10px; padding: 10px; }
@@ -27,13 +28,36 @@
   .cam { width: 100%; aspect-ratio: 4 / 3; border: 2px solid #111111; border-radius: 10px; overflow: hidden; background: #111111; }
   iframe { width: 100%; height: 100%; border: 0; }
   .note { margin-top: 10px; font-size: 12px; color: #555555; line-height: 1.4; }
+
+  /* Full-Black Power Saver & Anti-Touch Shield */
+  .dim-shield {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    color: #555555;
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dim-shield.active { display: flex; }
+  .dim-title { font-size: 14px; font-weight: bold; letter-spacing: 1px; margin-bottom: 8px; color: #666666; }
+  .dim-sub { font-size: 12px; color: #444444; }
 </style>
 </head>
 <body>
   <div class="card">
     <div class="top">
       <h1>BOT ONBOARD NODE</h1>
-      <span class="badge" id="mqttBadge">OFFLINE</span>
+      <div class="badges">
+        <span class="badge" id="wakeBadge">SLEEP RISK</span>
+        <span class="badge" id="mqttBadge">OFFLINE</span>
+      </div>
     </div>
 
     <button class="main-btn" id="startBtn">START GPS, COMPASS AND VIDEO</button>
@@ -41,6 +65,7 @@
     <div class="ctrl-row">
       <button class="sub-btn" id="localCamBtn">CAM: BACK</button>
       <button class="sub-btn" id="localTorchBtn">LIGHT: OFF</button>
+      <button class="sub-btn" id="dimBtn">DIM SHIELD</button>
     </div>
 
     <div class="grid">
@@ -61,7 +86,12 @@
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Tap START once. High quality video, GPS, compass, and remote camera switching start automatically.</div>
+    <div class="note" id="noteTxt">Tap START once, confirm the AWAKE badge turns dark, then tap DIM SHIELD before driving to cut heat and prevent accidental touches.</div>
+  </div>
+
+  <div class="dim-shield" id="dimShield">
+    <div class="dim-title" id="dimStatus">BOT ONBOARD ACTIVE</div>
+    <div class="dim-sub">DOUBLE TAP SCREEN TO SHOW CONTROLS</div>
   </div>
 
 <script>
@@ -73,6 +103,7 @@
   };
 
   const VDO_ORIGIN    = 'https://vdo.ninja';
+  const wakeBadge     = document.getElementById('wakeBadge');
   const mqttBadge     = document.getElementById('mqttBadge');
   const latVal        = document.getElementById('latVal');
   const lngVal        = document.getElementById('lngVal');
@@ -84,6 +115,9 @@
   const startBtn      = document.getElementById('startBtn');
   const localCamBtn   = document.getElementById('localCamBtn');
   const localTorchBtn = document.getElementById('localTorchBtn');
+  const dimBtn        = document.getElementById('dimBtn');
+  const dimShield     = document.getElementById('dimShield');
+  const dimStatus     = document.getElementById('dimStatus');
   const noteTxt       = document.getElementById('noteTxt');
 
   let telemetry      = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
@@ -93,10 +127,79 @@
   let torchOn        = false;
   let camSwitchTimer = null;
   let cameraLabels   = { rear: '', front: '' };
+  let wakeLockObj    = null;
+  let lastShieldTap  = 0;
 
   function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
+
+  // Persistent Screen Wake Lock with automatic re-acquire
+  async function acquireWakeLock() {
+    if (!('wakeLock' in navigator)) {
+      wakeBadge.textContent = 'NO WAKELOCK';
+      wakeBadge.classList.remove('live');
+      return;
+    }
+    if (document.visibilityState !== 'visible') return;
+    if (wakeLockObj && !wakeLockObj.released) return;
+
+    try {
+      wakeLockObj = await navigator.wakeLock.request('screen');
+      wakeBadge.textContent = 'AWAKE';
+      wakeBadge.classList.add('live');
+
+      wakeLockObj.addEventListener('release', () => {
+        wakeLockObj = null;
+        wakeBadge.textContent = 'RE-LOCKING';
+        wakeBadge.classList.remove('live');
+        if (started && document.visibilityState === 'visible') {
+          setTimeout(acquireWakeLock, 600);
+        }
+      });
+    } catch (e) {
+      wakeBadge.textContent = 'SLEEP RISK';
+      wakeBadge.classList.remove('live');
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (started && document.visibilityState === 'visible') {
+      acquireWakeLock();
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (started) acquireWakeLock();
+  });
+
+  // Periodic Wake Lock heartbeat every 15 seconds
+  setInterval(() => {
+    if (started && document.visibilityState === 'visible') {
+      acquireWakeLock();
+    }
+  }, 15000);
+
+  // Fullscreen Pure-Black Shield (saves OLED power, reduces heat, blocks accidental bumps)
+  dimBtn.addEventListener('click', () => {
+    dimShield.classList.add('active');
+    if (started) acquireWakeLock();
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  });
+
+  dimShield.addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastShieldTap < 400) {
+      dimShield.classList.remove('active');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      if (started) acquireWakeLock();
+    }
+    lastShieldTap = now;
+  });
 
   function updateLocalUI() {
     localCamBtn.textContent   = (currentCam === 'rear') ? 'CAM: BACK' : 'CAM: FRONT';
@@ -172,6 +275,7 @@
       ' | FRONT: ' + (cameraLabels.front || 'default front');
   }
 
+  // Cooler 720p 25fps high-clarity profile (prevents thermal/RAM shutdowns during 4G hotspotting)
   function buildPushUrl(facing) {
     const isFront = (facing === 'front');
     const exactLabel = isFront ? cameraLabels.front : cameraLabels.rear;
@@ -184,7 +288,7 @@
       url += '&videodevice=' + encodeURIComponent(exactLabel.replace(/\s+/g, '_'));
     }
 
-    url += '&cleanoutput&quality=0&maxframerate=30&noscale&ovb=4000&ptz&t=' + Date.now();
+    url += '&cleanoutput&quality=1&maxframerate=25&noscale&ovb=2200&ptz&t=' + Date.now();
     return url;
   }
 
@@ -207,6 +311,7 @@
       camFrame.src = buildPushUrl(currentCam);
       noteTxt.textContent = 'Streaming ' + (currentCam === 'rear' ? 'Back' : 'Front') +
                             ' (' + ((currentCam === 'rear' ? cameraLabels.rear : cameraLabels.front) || currentCam) + ')';
+      acquireWakeLock();
     }, 650);
   }
 
@@ -248,6 +353,7 @@
     client.on('connect', () => {
       mqttBadge.textContent = 'ONLINE';
       mqttBadge.classList.add('live');
+      dimStatus.textContent = 'BOT ONBOARD ACTIVE | CLOUD ONLINE';
       client.subscribe('bot/phone', { qos: 0 });
       publishPhoneState();
     });
@@ -255,6 +361,7 @@
     client.on('close', () => {
       mqttBadge.textContent = 'RECONNECTING';
       mqttBadge.classList.remove('live');
+      dimStatus.textContent = 'BOT ONBOARD ACTIVE | RECONNECTING';
     });
 
     client.on('error', () => {
@@ -293,19 +400,20 @@
   }
 
   async function startOnboard() {
-    if (started) return;
+    if (started) {
+      acquireWakeLock();
+      return;
+    }
     started = true;
     startBtn.textContent = 'SCANNING CAMERAS...';
 
-    if ('wakeLock' in navigator) {
-      try { await navigator.wakeLock.request('screen'); } catch (e) {}
-    }
-
+    await acquireWakeLock();
     await detectExactCameraLabels();
 
     startBtn.textContent = 'ONBOARD LINK ACTIVE';
     connectMqtt();
     camFrame.src = buildPushUrl(currentCam);
+    acquireWakeLock();
 
     if ('geolocation' in navigator) {
       navigator.geolocation.watchPosition(
