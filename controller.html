@@ -35,7 +35,6 @@
     gap: 10px;
   }
 
-  /* Header Bar */
   .topbar {
     display: flex;
     justify-content: space-between;
@@ -105,7 +104,6 @@
     cursor: pointer;
   }
 
-  /* Workspace Grid (Phone Portrait: Video + Controls locked on Screen 1) */
   .workspace {
     display: grid;
     grid-template-columns: 1fr;
@@ -132,7 +130,6 @@
     letter-spacing: 0.4px;
   }
 
-  /* Camera & Path HUD */
   .cam-wrap {
     width: 100%;
     aspect-ratio: 16 / 10;
@@ -192,7 +189,7 @@
     display: none;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    padding: 8px 10px;
+    padding: 9px 10px;
     border-top: 1px solid #e5e5e5;
     background: #fafafa;
     font-size: 11px;
@@ -209,12 +206,24 @@
     gap: 4px;
   }
 
+  .cal-item.full {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+    border-top: 1px solid #e5e5e5;
+  }
+
+  .cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
   .cal-item input {
     width: 100%;
     accent-color: #111111;
   }
 
-  /* Compact 1-Line Telemetry Strip (Phone Only, sits cleanly between video & buttons) */
   .mini-hud {
     display: flex;
     justify-content: space-between;
@@ -227,7 +236,6 @@
     font-weight: bold;
   }
 
-  /* Drive Controls Panel */
   .ctrl-body {
     padding: 10px;
     display: flex;
@@ -291,7 +299,6 @@
     cursor: pointer;
   }
 
-  /* Full Telemetry Panel */
   .telem-body {
     padding: 10px;
     display: grid;
@@ -370,7 +377,6 @@
     word-break: break-all;
   }
 
-  /* Map Panel */
   .mini-btn {
     border: 1.5px solid #111111;
     background: #ffffff;
@@ -388,7 +394,6 @@
     z-index: 1;
   }
 
-  /* Phone Portrait Ordering: Video -> Mini HUD -> Controls immediately adjacent, Map & Full Telemetry below */
   .cam-panel   { order: 1; }
   .mini-hud    { order: 2; }
   .ctrl-panel  { order: 3; }
@@ -406,7 +411,6 @@
     }
   }
 
-  /* Phone Landscape Side-by-Side Gamepad Cockpit */
   @media (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
     .app {
       height: 100dvh;
@@ -462,7 +466,6 @@
     }
   }
 
-  /* Laptop & Desktop Full-Screen Ground Control Station (900px and up) */
   @media (min-width: 900px) {
     html, body {
       height: 100dvh;
@@ -560,7 +563,6 @@
     </header>
 
     <main class="workspace">
-      <!-- Live Camera + 30cm Path Overlay + Camera Tools -->
       <section class="panel cam-panel">
         <div class="cam-wrap" id="camWrap">
           <iframe id="vidFrame" allow="autoplay; fullscreen; picture-in-picture"></iframe>
@@ -572,7 +574,7 @@
           <button class="tool-btn" id="torchBtn">LIGHT OFF</button>
           <button class="tool-btn" id="rotateBtn">ROT 0</button>
           <button class="tool-btn on" id="pathBtn">PATH ON</button>
-          <button class="tool-btn" id="calBtn">CAL 30CM</button>
+          <button class="tool-btn" id="calBtn">CAL / TRIM</button>
           <button class="tool-btn" id="reloadVidBtn">RELOAD</button>
         </div>
 
@@ -585,17 +587,22 @@
             <span id="calHorizonLbl">PATH HORIZON: 44%</span>
             <input type="range" id="calHorizon" min="20" max="74" value="44">
           </div>
+          <div class="cal-item full">
+            <div class="cal-head">
+              <span id="trimLbl">STEER TRIM: LEFT -8% (FIXES RIGHT DRIFT)</span>
+              <button class="mini-btn" id="resetTrimBtn">ZERO</button>
+            </div>
+            <input type="range" id="steerTrim" min="-30" max="30" step="1" value="-8">
+          </div>
         </div>
       </section>
 
-      <!-- Compact 1-Line Telemetry Strip (Phone Portrait) -->
       <div class="mini-hud">
         <span id="miniHdg">HDG 0 deg N</span>
         <span id="miniSpd">0.0 km/h</span>
         <span id="miniGps">GPS Waiting</span>
       </div>
 
-      <!-- Drive Controls (Immediately Below Video on Phone) -->
       <section class="panel ctrl-panel">
         <div class="panel-head">
           <span>DRIVE CONTROLS</span>
@@ -619,14 +626,13 @@
           <div class="speed-box">
             <div class="speed-row">
               <span>MOTOR POWER</span>
-              <span id="camStateHint">30 CM CORRIDOR</span>
+              <span id="camStateHint">TRIM -8% | 30 CM</span>
             </div>
             <input type="range" id="spd" min="80" max="255" value="140">
           </div>
         </div>
       </section>
 
-      <!-- Live GPS Map -->
       <section class="panel map-panel" id="mapSection">
         <div class="panel-head">
           <span>LIVE GPS MAP</span>
@@ -635,7 +641,6 @@
         <div id="map"></div>
       </section>
 
-      <!-- Full Compass & Coordinates Panel -->
       <section class="panel telem-panel">
         <div class="telem-body">
           <div class="compass-box">
@@ -677,42 +682,44 @@
     BOT_WIDTH_CM: 30
   };
 
-  const cloudBadge   = document.getElementById('cloudBadge');
-  const botBadge     = document.getElementById('botBadge');
-  const driveBadge   = document.getElementById('driveBadge');
-  const camWrap      = document.getElementById('camWrap');
-  const vidFrame     = document.getElementById('vidFrame');
-  const pathCanvas   = document.getElementById('pathCanvas');
-  const ctx          = pathCanvas.getContext('2d');
+  const cloudBadge    = document.getElementById('cloudBadge');
+  const botBadge      = document.getElementById('botBadge');
+  const driveBadge    = document.getElementById('driveBadge');
+  const camWrap       = document.getElementById('camWrap');
+  const vidFrame      = document.getElementById('vidFrame');
+  const pathCanvas    = document.getElementById('pathCanvas');
+  const ctx           = pathCanvas.getContext('2d');
 
-  const camSwitchBtn = document.getElementById('camSwitchBtn');
-  const torchBtn     = document.getElementById('torchBtn');
-  const rotateBtn    = document.getElementById('rotateBtn');
-  const pathBtn      = document.getElementById('pathBtn');
-  const calBtn       = document.getElementById('calBtn');
-  const reloadVidBtn = document.getElementById('reloadVidBtn');
-  const calBar       = document.getElementById('calBar');
-  const calWidth     = document.getElementById('calWidth');
-  const calHorizon   = document.getElementById('calHorizon');
-  const calWidthLbl  = document.getElementById('calWidthLbl');
+  const camSwitchBtn  = document.getElementById('camSwitchBtn');
+  const torchBtn      = document.getElementById('torchBtn');
+  const rotateBtn     = document.getElementById('rotateBtn');
+  const pathBtn       = document.getElementById('pathBtn');
+  const calBtn        = document.getElementById('calBtn');
+  const reloadVidBtn  = document.getElementById('reloadVidBtn');
+  const calBar        = document.getElementById('calBar');
+  const calWidth      = document.getElementById('calWidth');
+  const calHorizon    = document.getElementById('calHorizon');
+  const calWidthLbl   = document.getElementById('calWidthLbl');
   const calHorizonLbl = document.getElementById('calHorizonLbl');
+  const steerTrim     = document.getElementById('steerTrim');
+  const trimLbl       = document.getElementById('trimLbl');
+  const resetTrimBtn  = document.getElementById('resetTrimBtn');
 
-  const arrow        = document.getElementById('arrow');
-  const hdgTxt       = document.getElementById('hdgTxt');
-  const latTxt       = document.getElementById('latTxt');
-  const lngTxt       = document.getElementById('lngTxt');
-  const accTxt       = document.getElementById('accTxt');
-  const spdTxt       = document.getElementById('spdTxt');
-  const miniHdg      = document.getElementById('miniHdg');
-  const miniSpd      = document.getElementById('miniSpd');
-  const miniGps      = document.getElementById('miniGps');
-  const spdInput     = document.getElementById('spd');
-  const spdLabel     = document.getElementById('spdLabel');
-  const camStateHint = document.getElementById('camStateHint');
-  const centerMapBtn = document.getElementById('centerMapBtn');
-  const mapJumpBtn   = document.getElementById('mapJumpBtn');
+  const arrow         = document.getElementById('arrow');
+  const hdgTxt        = document.getElementById('hdgTxt');
+  const latTxt        = document.getElementById('latTxt');
+  const lngTxt        = document.getElementById('lngTxt');
+  const accTxt        = document.getElementById('accTxt');
+  const spdTxt        = document.getElementById('spdTxt');
+  const miniHdg       = document.getElementById('miniHdg');
+  const miniSpd       = document.getElementById('miniSpd');
+  const miniGps       = document.getElementById('miniGps');
+  const spdInput      = document.getElementById('spd');
+  const spdLabel      = document.getElementById('spdLabel');
+  const camStateHint  = document.getElementById('camStateHint');
+  const centerMapBtn  = document.getElementById('centerMapBtn');
+  const mapJumpBtn    = document.getElementById('mapJumpBtn');
 
-  // Saved Preferences
   function loadPref(key, fallback) {
     try {
       const v = localStorage.getItem(key);
@@ -723,28 +730,27 @@
     try { localStorage.setItem(key, String(val)); } catch (e) {}
   }
 
-  let currentCam = 'rear';
-  let torchOn    = false;
-  let rotAngle   = Number(loadPref('bot_rot', 0)) % 360;
-  let pathOn     = loadPref('bot_path_on', '1') !== '0';
+  let currentCam   = 'rear';
+  let torchOn      = false;
+  let rotAngle     = Number(loadPref('bot_rot', 0)) % 360;
+  let pathOn       = loadPref('bot_path_on', '1') !== '0';
   calWidth.value   = Number(loadPref('bot_path_w', 54));
   calHorizon.value = Number(loadPref('bot_path_h', 44));
+  steerTrim.value  = Number(loadPref('bot_steer_trim', -8));
 
-  // Steering animation state for imaginary path
   let activeDir    = null;
   let holdTimer    = null;
-  let steerTarget  = 0; // -1 left, 0 straight, +1 right
+  let steerTarget  = 0;
   let steerCurrent = 0;
   let animId       = null;
 
   function loadVideo() {
     vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autoplay&t=' + Date.now();
+                   '&cleanoutput&autoplay&scale=100&vb=3500&codec=h264,vp8&t=' + Date.now();
   }
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
-  // Edge-to-edge iframe rotation for 0, 90, 180, 270 degrees
   function applyVideoRotation() {
     const w = camWrap.clientWidth || 320;
     const h = camWrap.clientHeight || 200;
@@ -766,7 +772,29 @@
     applyVideoRotation();
   });
 
-  // 30 cm Self-Driving Imaginary Path Renderer
+  function updateTrimUI() {
+    const t = Number(steerTrim.value);
+    if (t < 0) {
+      trimLbl.textContent = 'STEER TRIM: LEFT ' + t + '% (FIXES RIGHT DRIFT)';
+    } else if (t > 0) {
+      trimLbl.textContent = 'STEER TRIM: RIGHT -' + t + '% (FIXES LEFT DRIFT)';
+    } else {
+      trimLbl.textContent = 'STEER TRIM: 0% (CENTERED)';
+    }
+    camStateHint.textContent = 'TRIM ' + (t > 0 ? '+' + t : t) + '% | 30 CM';
+  }
+
+  steerTrim.addEventListener('input', () => {
+    savePref('bot_steer_trim', steerTrim.value);
+    updateTrimUI();
+  });
+
+  resetTrimBtn.addEventListener('click', () => {
+    steerTrim.value = 0;
+    savePref('bot_steer_trim', 0);
+    updateTrimUI();
+  });
+
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = camWrap.clientWidth || 320;
@@ -791,7 +819,6 @@
 
     if (!pathOn) return;
 
-    // Smooth steering curve transition
     steerCurrent += (steerTarget - steerCurrent) * 0.16;
     if (Math.abs(steerTarget - steerCurrent) < 0.004) steerCurrent = steerTarget;
 
@@ -820,7 +847,6 @@
     const fillTop   = isRev ? 'rgba(255, 152, 0, 0.05)' : 'rgba(0, 229, 255, 0.05)';
     const fillBot   = isRev ? 'rgba(255, 82, 82, 0.24)' : 'rgba(0, 229, 255, 0.22)';
 
-    // Translucent driving corridor fill
     const grad = ctx.createLinearGradient(0, bottomY, 0, topY);
     grad.addColorStop(0, fillBot);
     grad.addColorStop(1, fillTop);
@@ -834,7 +860,6 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle 5cm side clearance guide lines (dashed)
     const margin = Math.max(8, baseHalfW * 0.14);
     ctx.save();
     ctx.setLineDash([5, 5]);
@@ -848,7 +873,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Primary 30 cm wheel-track rails
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.strokeStyle = railColor;
@@ -859,7 +883,6 @@
     ctx.quadraticCurveTo(R1.x, R1.y, R2.x, R2.y);
     ctx.stroke();
 
-    // Center dashed trajectory line
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.lineWidth = 1.6;
@@ -870,7 +893,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Distance bars: 0.5m (close), 1.0m (caution), 2.0m (clear)
     const markers = [
       { t: 0.22, label: '0.5m', color: '#ff5252' },
       { t: 0.52, label: '1.0m', color: '#ffc107' },
@@ -891,7 +913,6 @@
       ctx.lineTo(pR.x, pR.y);
       ctx.stroke();
 
-      // Label badge on right rail
       const tx = pR.x + 6;
       const ty = pR.y;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -900,7 +921,6 @@
       ctx.fillText(m.label, tx, ty);
     });
 
-    // Bottom 30 cm robot width indicator
     const tagY = bottomY - 12;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
     ctx.fillRect(cx - 28, tagY - 9, 56, 18);
@@ -961,7 +981,6 @@
     updatePathUI();
   });
 
-  // Phone Camera & Flashlight UI Helpers
   function updatePhoneControlsUI() {
     camSwitchBtn.textContent = (currentCam === 'rear') ? 'BACK CAM' : 'FRONT CAM';
     camSwitchBtn.classList.toggle('on', currentCam === 'front');
@@ -998,7 +1017,6 @@
     document.getElementById('mapSection').scrollIntoView({ behavior: 'smooth' });
   });
 
-  // Initialize Leaflet Map
   const map = L.map('map', { zoomControl: true }).setView([7.3399, -2.3268], 15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -1034,7 +1052,6 @@
     return dirs[Math.round(deg / 45) % 8];
   }
 
-  // CloudAMQP LavinMQ Connection over WSS
   const client = mqtt.connect(CONFIG.MQTT_URL, {
     username: CONFIG.MQTT_USER,
     password: CONFIG.MQTT_PASS,
@@ -1067,8 +1084,6 @@
         if (st.camera === 'rear' || st.camera === 'front') currentCam = st.camera;
         if (typeof st.torch === 'boolean') torchOn = st.torch;
         updatePhoneControlsUI();
-        camStateHint.textContent = (currentCam === 'rear' ? 'BACK CAM' : 'FRONT CAM') +
-                                   (torchOn ? ' + LIGHT' : ' | 30 CM');
       } catch (e) {}
     } else if (topic === 'bot/telemetry') {
       try {
@@ -1103,7 +1118,6 @@
     }
   });
 
-  // Drive Controls + 250 ms Watchdog Heartbeat
   function updateSpeedLabel() {
     const val = Number(spdInput.value);
     const pct = Math.round((val / 255) * 100);
@@ -1125,7 +1139,9 @@
   function sendDrive(dir) {
     setDriveBadge(dir);
     if (!client.connected) return;
-    const payload = (dir === 'S') ? 'S,0' : (dir + ',' + spdInput.value);
+    const payload = (dir === 'S')
+      ? 'S,0,0'
+      : (dir + ',' + spdInput.value + ',' + steerTrim.value);
     client.publish('bot/cmd', payload, { qos: 0 });
   }
 
@@ -1201,8 +1217,8 @@
     if (dir && activeDir === dir) stopMove();
   });
 
-  // Initial Draw
   updatePhoneControlsUI();
+  updateTrimUI();
   applyVideoRotation();
   resizeCanvas();
   updatePathUI();
