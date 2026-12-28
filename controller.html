@@ -130,10 +130,11 @@
     letter-spacing: 0.4px;
   }
 
+  /* 16:9 container matches native landscape phone video cleanly */
   .cam-wrap {
     width: 100%;
-    aspect-ratio: 16 / 10;
-    background: #000000;
+    aspect-ratio: 16 / 9;
+    background: #111111;
     position: relative;
     overflow: hidden;
   }
@@ -413,7 +414,7 @@
 
   @media (max-width: 899px) and (orientation: portrait) {
     .cam-wrap {
-      aspect-ratio: 16 / 10;
+      aspect-ratio: 16 / 9;
       max-height: 36dvh;
     }
 
@@ -422,16 +423,17 @@
     }
   }
 
+  /* Compact Phone Landscape Cockpit (fits Drive Pad + Power + Steer Trim cleanly) */
   @media (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
     .app {
       height: 100dvh;
-      padding: 6px;
-      gap: 6px;
+      padding: 5px;
+      gap: 5px;
       overflow: hidden;
     }
 
     .topbar {
-      padding: 5px 10px;
+      padding: 4px 10px;
     }
 
     .map-jump-btn,
@@ -444,8 +446,8 @@
     .workspace {
       flex: 1;
       min-height: 0;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 6px;
     }
 
     .cam-panel {
@@ -460,24 +462,60 @@
       height: 100%;
     }
 
+    .cam-bar {
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tool-btn {
+      padding: 5px 2px;
+      font-size: 9px;
+    }
+
     .ctrl-panel {
       order: 2;
       height: 100%;
-      justify-content: center;
+      justify-content: space-between;
+    }
+
+    .panel-head {
+      padding: 4px 8px;
+      font-size: 10px;
     }
 
     .ctrl-body {
-      padding: 6px 8px;
+      padding: 6px;
+      gap: 4px;
+      flex: 1;
+      justify-content: space-evenly;
+    }
+
+    .pad {
       gap: 5px;
     }
 
     .btn {
-      height: 44px;
-      font-size: 13px;
+      height: 38px;
+      font-size: 12px;
+      border-radius: 9px;
     }
 
     .slider-box {
-      padding-top: 5px;
+      padding-top: 4px;
+    }
+
+    .slider-row {
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    input[type="range"] {
+      height: 18px;
+    }
+
+    .nudge-btn {
+      height: 24px;
+      font-size: 10px;
     }
   }
 
@@ -703,13 +741,6 @@
     BOT_WIDTH_CM: 30
   };
 
-  const VDO_ORIGIN = 'https://vdo.ninja';
-
-  const FILL_VIDEO_CSS =
-    'html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#000!important;}' +
-    '#container,.vidcon,.vidcon>div{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;inset:0!important;}' +
-    'video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;margin:0!important;padding:0!important;}';
-
   const cloudBadge    = document.getElementById('cloudBadge');
   const botBadge      = document.getElementById('botBadge');
   const driveBadge    = document.getElementById('driveBadge');
@@ -774,40 +805,24 @@
   let steerCurrent = 0;
   let animId       = null;
 
-  function injectFillStyle() {
-    if (!vidFrame.contentWindow) return;
-    try {
-      vidFrame.contentWindow.postMessage({ style: FILL_VIDEO_CSS }, VDO_ORIGIN);
-    } catch (e) {}
-  }
-
-  // Max bitrate H.264 viewer request with full-bleed cover CSS
+  // Clean original VDO.Ninja viewer link
   function loadVideo() {
-    const encodedCss = btoa(encodeURIComponent(FILL_VIDEO_CSS));
-    vidFrame.src = VDO_ORIGIN + '/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autoplay&cover&scale=100&vb=10000&codec=h264' +
-                   '&base64css=' + encodeURIComponent(encodedCss) +
-                   '&t=' + Date.now();
+    vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
+                   '&cleanoutput&autoplay&t=' + Date.now();
   }
-
-  vidFrame.addEventListener('load', () => {
-    injectFillStyle();
-    setTimeout(injectFillStyle, 1200);
-    setTimeout(injectFillStyle, 3000);
-  });
 
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
   function applyVideoRotation() {
-    const w = Math.ceil(camWrap.clientWidth || 320);
-    const h = Math.ceil(camWrap.clientHeight || 200);
+    const w = camWrap.clientWidth || 320;
+    const h = camWrap.clientHeight || 180;
     if (rotAngle === 90 || rotAngle === 270) {
-      vidFrame.style.width  = (h + 2) + 'px';
-      vidFrame.style.height = (w + 2) + 'px';
+      vidFrame.style.width  = h + 'px';
+      vidFrame.style.height = w + 'px';
     } else {
-      vidFrame.style.width  = (w + 2) + 'px';
-      vidFrame.style.height = (h + 2) + 'px';
+      vidFrame.style.width  = w + 'px';
+      vidFrame.style.height = h + 'px';
     }
     vidFrame.style.transform = 'translate(-50%, -50%) rotate(' + rotAngle + 'deg)';
     rotateBtn.textContent = 'ROT ' + rotAngle;
@@ -842,7 +857,7 @@
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = camWrap.clientWidth || 320;
-    const h = camWrap.clientHeight || 200;
+    const h = camWrap.clientHeight || 180;
     pathCanvas.width  = Math.round(w * dpr);
     pathCanvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -858,7 +873,7 @@
 
   function drawImaginaryPath() {
     const w = camWrap.clientWidth || 320;
-    const h = camWrap.clientHeight || 200;
+    const h = camWrap.clientHeight || 180;
     ctx.clearRect(0, 0, w, h);
 
     if (!pathOn) return;
@@ -1033,7 +1048,7 @@
     torchBtn.classList.toggle('on', torchOn);
 
     camStateHint.textContent = (currentCam === 'rear' ? 'BACK CAM' : 'FRONT CAM') +
-                               (torchOn ? ' + LIGHT' : ' | MAX HD');
+                               (torchOn ? ' + LIGHT' : ' | 30 CM');
   }
 
   function sendPhoneCmd(payload) {
@@ -1047,7 +1062,6 @@
     updatePhoneControlsUI();
     camStateHint.textContent = 'SWITCHING TO ' + (currentCam === 'rear' ? 'BACK' : 'FRONT') + '...';
     sendPhoneCmd({ cmd: 'camera', value: currentCam });
-    setTimeout(injectFillStyle, 2500);
   });
 
   torchBtn.addEventListener('click', () => {
