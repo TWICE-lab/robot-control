@@ -61,7 +61,7 @@
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Tap START once. Both cameras are detected automatically and switch remotely with no taps on this phone.</div>
+    <div class="note" id="noteTxt">Tap START once. High quality video, GPS, compass, and remote camera switching start automatically.</div>
   </div>
 
 <script>
@@ -114,7 +114,6 @@
     }
   }
 
-  // Detect exact Android camera names directly so VDO.Ninja matches the right lens every time
   async function detectExactCameraLabels() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       diagBox.textContent = 'Direct camera scan unavailable; using default facing mode.';
@@ -123,7 +122,6 @@
 
     diagBox.textContent = 'Scanning Front and Back camera names...';
 
-    // 1. Probe exact Front camera
     try {
       const fStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { exact: 'user' } },
@@ -136,7 +134,6 @@
 
     await sleep(300);
 
-    // 2. Probe exact Back camera
     try {
       const rStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { exact: 'environment' } },
@@ -147,7 +144,6 @@
       rStream.getTracks().forEach(t => t.stop());
     } catch (e) {}
 
-    // 3. Fallback scan through enumerateDevices if either exact probe returned blank
     if (!cameraLabels.front || !cameraLabels.rear) {
       try {
         const list = await navigator.mediaDevices.enumerateDevices();
@@ -169,7 +165,6 @@
       } catch (e) {}
     }
 
-    // Wait briefly so Android Camera2 hardware is completely free before VDO.Ninja opens it
     await sleep(350);
 
     diagBox.textContent =
@@ -185,12 +180,11 @@
               '&webcam&autostart' +
               '&facing=' + (isFront ? 'front' : 'rear');
 
-    // Only append &videodevice when we have the exact verified label from this phone
     if (exactLabel) {
       url += '&videodevice=' + encodeURIComponent(exactLabel.replace(/\s+/g, '_'));
     }
 
-    url += '&cleanoutput&quality=1&ptz&t=' + Date.now();
+    url += '&cleanoutput&quality=0&maxframerate=30&noscale&ovb=4000&ptz&t=' + Date.now();
     return url;
   }
 
