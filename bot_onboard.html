@@ -58,7 +58,7 @@
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Keep this screen open on the robot. Move the phone in a figure 8 once before driving to calibrate the compass.</div>
+    <div class="note" id="noteTxt">Tap START once. After that, the controller can switch Back and Front cameras remotely with no taps on this phone.</div>
   </div>
 
 <script>
@@ -69,6 +69,7 @@
     STREAM_ID: 'mybot9482x'
   };
 
+  const VDO_ORIGIN    = 'https://vdo.ninja';
   const mqttBadge     = document.getElementById('mqttBadge');
   const latVal        = document.getElementById('latVal');
   const lngVal        = document.getElementById('lngVal');
@@ -81,12 +82,13 @@
   const localTorchBtn = document.getElementById('localTorchBtn');
   const noteTxt       = document.getElementById('noteTxt');
 
-  let telemetry   = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
-  let client      = null;
-  let started     = false;
-  let currentCam  = 'rear'; // 'rear' or 'front'
-  let torchOn     = false;
+  let telemetry      = { lat: null, lng: null, acc: null, spd: 0, hdg: 0 };
+  let client         = null;
+  let started        = false;
+  let currentCam     = 'rear';
+  let torchOn        = false;
   let camSwitchTimer = null;
+  let cameraIds      = { rear: null, front: null };
 
   function updateLocalUI() {
     localCamBtn.textContent   = (currentCam === 'rear') ? 'CAM: BACK' : 'CAM: FRONT';
@@ -104,11 +106,54 @@
     }
   }
 
+  // &webcam + &autostart + &ad=1 skips the "Share your Camera" and device picker screens
   function buildPushUrl(facing) {
-    return 'https://vdo.ninja/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
+    return VDO_ORIGIN + '/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
+           '&webcam&autostart&ad=1' +
            '&facing=' + facing +
-           '&cleanoutput&autostart&quality=1&ptz&t=' + Date.now();
+           '&cleanoutput&quality=1&ptz&t=' + Date.now();
   }
+
+  function requestDeviceList() {
+    if (!started || !camFrame.contentWindow) return;
+    try {
+      camFrame.contentWindow.postMessage({ getDeviceList: true, cib: 'bot_cams' }, VDO_ORIGIN);
+    } catch (e) {}
+  }
+
+  function parseCameraList(rawList) {
+    const items = Array.isArray(rawList) ? rawList : [];
+    const videos = items.filter(d => d && d.kind === 'videoinput' && d.deviceId);
+    if (videos.length < 2) return;
+
+    const rearCandidates  = videos.filter(d => /back|rear|environment/i.test(d.label || ''));
+    const frontCandidates = videos.filter(d => /front|user|selfie/i.test(d.label || ''));
+
+    // Prefer main rear lens over ultra-wide, macro, or telephoto sensors
+    const mainRear = rearCandidates.find(d => !/wide|ultra|tele|macro|depth/i.test(d.label || '')) ||
+                     rearCandidates[0] || null;
+    const mainFront = frontCandidates[0] || null;
+
+    if (mainRear && mainFront && mainRear.deviceId !== mainFront.deviceId) {
+      cameraIds.rear  = mainRear.deviceId;
+      cameraIds.front = mainFront.deviceId;
+      noteTxt.textContent = 'Back and Front cameras detected. Instant remote switching ready.';
+    }
+  }
+
+  window.addEventListener('message', event => {
+    if (event.origin !== VDO_ORIGIN || !event.data) return;
+    if (event.data.deviceList) {
+      parseCameraList(event.data.deviceList);
+    }
+  });
+
+  camFrame.addEventListener('load', () => {
+    if (!started) return;
+    if (!camFrame.src.startsWith(VDO_ORIGIN)) return;
+    setTimeout(requestDeviceList, 1800);
+    setTimeout(requestDeviceList, 4500);
+  });
 
   function setCamera(facing) {
     const nextCam = (facing === 'front') ? 'front' : 'rear';
@@ -121,8 +166,18 @@
 
     if (!started) return;
 
+    // Layer 1: Live camera swap inside VDO.Ninja (zero reload, zero prompt)
+    const targetId = (currentCam === 'rear') ? cameraIds.rear : cameraIds.front;
+    if (targetId && camFrame.contentWindow) {
+      try {
+        camFrame.contentWindow.postMessage({ changeVideoDevice: targetId }, VDO_ORIGIN);
+        noteTxt.textContent = 'Switched live to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera.';
+        return;
+      } catch (e) {}
+    }
+
+    // Layer 2: Auto-start fallback with &webcam&autostart&ad=1 (no Share Camera tap)
     if (camSwitchTimer) clearTimeout(camSwitchTimer);
-    // Briefly release the old camera hardware track before loading the other lens
     camFrame.src = 'about:blank';
     noteTxt.textContent = 'Switching to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera...';
     camSwitchTimer = setTimeout(() => {
@@ -146,11 +201,10 @@
 
     if (!started || !camFrame.contentWindow) return;
 
-    // Send torch video constraint through VDO.Ninja IFRAME API (Android Chrome)
     try {
       camFrame.contentWindow.postMessage(
         { action: 'videoConstraint', value: 'torch', value2: torchOn },
-        'https://vdo.ninja'
+        VDO_ORIGIN
       );
       noteTxt.textContent = torchOn ? 'Flashlight turned ON.' : 'Flashlight turned OFF.';
     } catch (e) {
