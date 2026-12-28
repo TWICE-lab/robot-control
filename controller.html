@@ -744,22 +744,23 @@
   let steerCurrent = 0;
   let animId       = null;
 
+  // &cover forces VDO.Ninja to fill 100% of the box with no sidebars on all streams
   function loadVideo() {
     vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autoplay&scale=100&vb=3500&codec=h264,vp8&t=' + Date.now();
+                   '&cleanoutput&autoplay&cover&scale=100&vb=3500&codec=h264,vp8&t=' + Date.now();
   }
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
   function applyVideoRotation() {
-    const w = camWrap.clientWidth || 320;
-    const h = camWrap.clientHeight || 200;
+    const w = Math.ceil(camWrap.clientWidth || 320);
+    const h = Math.ceil(camWrap.clientHeight || 200);
     if (rotAngle === 90 || rotAngle === 270) {
-      vidFrame.style.width  = h + 'px';
-      vidFrame.style.height = w + 'px';
+      vidFrame.style.width  = (h + 2) + 'px';
+      vidFrame.style.height = (w + 2) + 'px';
     } else {
-      vidFrame.style.width  = w + 'px';
-      vidFrame.style.height = h + 'px';
+      vidFrame.style.width  = (w + 2) + 'px';
+      vidFrame.style.height = (h + 2) + 'px';
     }
     vidFrame.style.transform = 'translate(-50%, -50%) rotate(' + rotAngle + 'deg)';
     rotateBtn.textContent = 'ROT ' + rotAngle;
