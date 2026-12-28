@@ -21,8 +21,9 @@
   .box { border: 1.5px solid #111111; border-radius: 10px; padding: 10px; }
   .lbl { font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: bold; }
   .val { font-size: 15px; font-weight: bold; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13px; font-weight: bold; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; font-weight: bold; }
   .row input { width: 90px; padding: 6px; border: 1.5px solid #111111; border-radius: 6px; text-align: center; font-weight: bold; }
+  .diag { border: 1px solid #cccccc; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 11px; color: #333333; line-height: 1.45; background: #fafafa; word-break: break-word; }
   .cam { width: 100%; aspect-ratio: 4 / 3; border: 2px solid #111111; border-radius: 10px; overflow: hidden; background: #111111; }
   iframe { width: 100%; height: 100%; border: 0; }
   .note { margin-top: 10px; font-size: 12px; color: #555555; line-height: 1.4; }
@@ -54,11 +55,13 @@
       <input type="number" id="offsetInput" value="0" min="-180" max="360">
     </div>
 
+    <div class="diag" id="diagBox">Cameras not scanned yet. Tap START to detect exact Back and Front lenses.</div>
+
     <div class="cam">
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Tap START once. Back and Front cameras switch automatically from the controller with no taps on this phone.</div>
+    <div class="note" id="noteTxt">Tap START once. Both cameras are detected automatically and switch remotely with no taps on this phone.</div>
   </div>
 
 <script>
@@ -76,6 +79,7 @@
   const hdgVal        = document.getElementById('hdgVal');
   const accVal        = document.getElementById('accVal');
   const offsetInput   = document.getElementById('offsetInput');
+  const diagBox       = document.getElementById('diagBox');
   const camFrame      = document.getElementById('camFrame');
   const startBtn      = document.getElementById('startBtn');
   const localCamBtn   = document.getElementById('localCamBtn');
@@ -88,7 +92,11 @@
   let currentCam     = 'rear';
   let torchOn        = false;
   let camSwitchTimer = null;
-  let cameraIds      = { rear: null, front: null };
+  let cameraLabels   = { rear: '', front: '' };
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
 
   function updateLocalUI() {
     localCamBtn.textContent   = (currentCam === 'rear') ? 'CAM: BACK' : 'CAM: FRONT';
@@ -106,64 +114,85 @@
     }
   }
 
+  // Detect exact Android camera names directly so VDO.Ninja matches the right lens every time
+  async function detectExactCameraLabels() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      diagBox.textContent = 'Direct camera scan unavailable; using default facing mode.';
+      return;
+    }
+
+    diagBox.textContent = 'Scanning Front and Back camera names...';
+
+    // 1. Probe exact Front camera
+    try {
+      const fStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: 'user' } },
+        audio: false
+      });
+      const fTrack = fStream.getVideoTracks()[0];
+      if (fTrack && fTrack.label) cameraLabels.front = fTrack.label.trim();
+      fStream.getTracks().forEach(t => t.stop());
+    } catch (e) {}
+
+    await sleep(300);
+
+    // 2. Probe exact Back camera
+    try {
+      const rStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: 'environment' } },
+        audio: false
+      });
+      const rTrack = rStream.getVideoTracks()[0];
+      if (rTrack && rTrack.label) cameraLabels.rear = rTrack.label.trim();
+      rStream.getTracks().forEach(t => t.stop());
+    } catch (e) {}
+
+    // 3. Fallback scan through enumerateDevices if either exact probe returned blank
+    if (!cameraLabels.front || !cameraLabels.rear) {
+      try {
+        const list = await navigator.mediaDevices.enumerateDevices();
+        const cams = list.filter(d => d.kind === 'videoinput' && d.label);
+
+        if (!cameraLabels.front) {
+          const f = cams.find(d => /front|user|selfie/i.test(d.label));
+          if (f) cameraLabels.front = f.label.trim();
+        }
+        if (!cameraLabels.rear) {
+          const r = cams.find(d => /back|rear|environment/i.test(d.label) && !/wide|ultra|tele|macro|depth/i.test(d.label)) ||
+                    cams.find(d => /back|rear|environment/i.test(d.label));
+          if (r) cameraLabels.rear = r.label.trim();
+        }
+        if (!cameraLabels.front && cameraLabels.rear && cams.length >= 2) {
+          const other = cams.find(d => d.label.trim() !== cameraLabels.rear);
+          if (other) cameraLabels.front = other.label.trim();
+        }
+      } catch (e) {}
+    }
+
+    // Wait briefly so Android Camera2 hardware is completely free before VDO.Ninja opens it
+    await sleep(350);
+
+    diagBox.textContent =
+      'BACK: ' + (cameraLabels.rear || 'default rear') +
+      ' | FRONT: ' + (cameraLabels.front || 'default front');
+  }
+
   function buildPushUrl(facing) {
     const isFront = (facing === 'front');
-    const vd = isFront
-      ? (cameraIds.front || 'front')
-      : (cameraIds.rear || 'back');
-    const fm = isFront ? 'user' : 'environment';
+    const exactLabel = isFront ? cameraLabels.front : cameraLabels.rear;
 
-    return VDO_ORIGIN + '/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
-           '&webcam&autostart' +
-           '&videodevice=' + encodeURIComponent(vd) +
-           '&facingmode=' + fm +
-           '&cleanoutput&quality=1&ptz&t=' + Date.now();
-  }
+    let url = VDO_ORIGIN + '/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
+              '&webcam&autostart' +
+              '&facing=' + (isFront ? 'front' : 'rear');
 
-  function requestDeviceList() {
-    if (!started || !camFrame.contentWindow) return;
-    try {
-      camFrame.contentWindow.postMessage({ getDeviceList: true }, VDO_ORIGIN);
-    } catch (e) {}
-  }
-
-  function parseCameraList(rawList) {
-    const items = Array.isArray(rawList) ? rawList : [];
-    const videos = items.filter(d => d && d.kind === 'videoinput' && d.deviceId);
-    if (videos.length < 2) return;
-
-    const rearCandidates  = videos.filter(d => /back|rear|environment/i.test(d.label || ''));
-    const frontCandidates = videos.filter(d => /front|user|selfie/i.test(d.label || ''));
-
-    const mainRear = rearCandidates.find(d => !/wide|ultra|tele|macro|depth/i.test(d.label || '')) ||
-                     rearCandidates[0] || videos[0];
-    const mainFront = frontCandidates[0] ||
-                      videos.find(d => d.deviceId !== mainRear.deviceId) || null;
-
-    if (mainRear && mainFront && mainRear.deviceId !== mainFront.deviceId) {
-      cameraIds.rear  = mainRear.deviceId;
-      cameraIds.front = mainFront.deviceId;
-      noteTxt.textContent = 'Cameras ready: ' + (mainRear.label || 'Back') + ' and ' + (mainFront.label || 'Front');
+    // Only append &videodevice when we have the exact verified label from this phone
+    if (exactLabel) {
+      url += '&videodevice=' + encodeURIComponent(exactLabel.replace(/\s+/g, '_'));
     }
+
+    url += '&cleanoutput&quality=1&ptz&t=' + Date.now();
+    return url;
   }
-
-  window.addEventListener('message', event => {
-    if (event.origin !== VDO_ORIGIN || !event.data) return;
-    if (Array.isArray(event.data.deviceList)) {
-      parseCameraList(event.data.deviceList);
-    } else if (event.data.action === 'deviceList' && Array.isArray(event.data.value)) {
-      parseCameraList(event.data.value);
-    }
-  });
-
-  camFrame.addEventListener('load', () => {
-    if (!started) return;
-    if (!camFrame.src.startsWith(VDO_ORIGIN)) return;
-    if (!cameraIds.rear || !cameraIds.front) {
-      setTimeout(requestDeviceList, 1800);
-      setTimeout(requestDeviceList, 4500);
-    }
-  });
 
   function setCamera(facing) {
     const nextCam = (facing === 'front') ? 'front' : 'rear';
@@ -177,13 +206,14 @@
     if (!started) return;
 
     if (camSwitchTimer) clearTimeout(camSwitchTimer);
-    // Unload briefly so Android releases the previous camera hardware cleanly
     camFrame.src = 'about:blank';
     noteTxt.textContent = 'Switching to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera...';
+
     camSwitchTimer = setTimeout(() => {
       camFrame.src = buildPushUrl(currentCam);
-      noteTxt.textContent = 'Streaming ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera.';
-    }, 500);
+      noteTxt.textContent = 'Streaming ' + (currentCam === 'rear' ? 'Back' : 'Front') +
+                            ' (' + ((currentCam === 'rear' ? cameraLabels.rear : cameraLabels.front) || currentCam) + ')';
+    }, 650);
   }
 
   function applyTorch(state) {
@@ -271,12 +301,15 @@
   async function startOnboard() {
     if (started) return;
     started = true;
-    startBtn.textContent = 'ONBOARD LINK ACTIVE';
+    startBtn.textContent = 'SCANNING CAMERAS...';
 
     if ('wakeLock' in navigator) {
       try { await navigator.wakeLock.request('screen'); } catch (e) {}
     }
 
+    await detectExactCameraLabels();
+
+    startBtn.textContent = 'ONBOARD LINK ACTIVE';
     connectMqtt();
     camFrame.src = buildPushUrl(currentCam);
 
