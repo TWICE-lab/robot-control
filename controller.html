@@ -705,7 +705,6 @@
 
   const VDO_ORIGIN = 'https://vdo.ninja';
 
-  // CSS injected inside VDO.Ninja so both Back and Front video streams fill 100% of the box
   const FILL_VIDEO_CSS =
     'html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#000!important;}' +
     '#container,.vidcon,.vidcon>div{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;inset:0!important;}' +
@@ -782,10 +781,11 @@
     } catch (e) {}
   }
 
+  // Max bitrate H.264 viewer request with full-bleed cover CSS
   function loadVideo() {
     const encodedCss = btoa(encodeURIComponent(FILL_VIDEO_CSS));
     vidFrame.src = VDO_ORIGIN + '/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autoplay&cover&scale=100&vb=3500&codec=h264,vp8' +
+                   '&cleanoutput&autoplay&cover&scale=100&vb=10000&codec=h264' +
                    '&base64css=' + encodeURIComponent(encodedCss) +
                    '&t=' + Date.now();
   }
@@ -1033,7 +1033,7 @@
     torchBtn.classList.toggle('on', torchOn);
 
     camStateHint.textContent = (currentCam === 'rear' ? 'BACK CAM' : 'FRONT CAM') +
-                               (torchOn ? ' + LIGHT' : ' | 30 CM');
+                               (torchOn ? ' + LIGHT' : ' | MAX HD');
   }
 
   function sendPhoneCmd(payload) {
