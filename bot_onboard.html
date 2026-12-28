@@ -58,7 +58,7 @@
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Tap START once. After that, the controller can switch Back and Front cameras remotely with no taps on this phone.</div>
+    <div class="note" id="noteTxt">Tap START once. Back and Front cameras switch automatically from the controller with no taps on this phone.</div>
   </div>
 
 <script>
@@ -106,18 +106,24 @@
     }
   }
 
-  // &webcam + &autostart + &ad=1 skips the "Share your Camera" and device picker screens
   function buildPushUrl(facing) {
+    const isFront = (facing === 'front');
+    const vd = isFront
+      ? (cameraIds.front || 'front')
+      : (cameraIds.rear || 'back');
+    const fm = isFront ? 'user' : 'environment';
+
     return VDO_ORIGIN + '/?push=' + encodeURIComponent(CONFIG.STREAM_ID) +
-           '&webcam&autostart&ad=1' +
-           '&facing=' + facing +
+           '&webcam&autostart' +
+           '&videodevice=' + encodeURIComponent(vd) +
+           '&facingmode=' + fm +
            '&cleanoutput&quality=1&ptz&t=' + Date.now();
   }
 
   function requestDeviceList() {
     if (!started || !camFrame.contentWindow) return;
     try {
-      camFrame.contentWindow.postMessage({ getDeviceList: true, cib: 'bot_cams' }, VDO_ORIGIN);
+      camFrame.contentWindow.postMessage({ getDeviceList: true }, VDO_ORIGIN);
     } catch (e) {}
   }
 
@@ -129,30 +135,34 @@
     const rearCandidates  = videos.filter(d => /back|rear|environment/i.test(d.label || ''));
     const frontCandidates = videos.filter(d => /front|user|selfie/i.test(d.label || ''));
 
-    // Prefer main rear lens over ultra-wide, macro, or telephoto sensors
     const mainRear = rearCandidates.find(d => !/wide|ultra|tele|macro|depth/i.test(d.label || '')) ||
-                     rearCandidates[0] || null;
-    const mainFront = frontCandidates[0] || null;
+                     rearCandidates[0] || videos[0];
+    const mainFront = frontCandidates[0] ||
+                      videos.find(d => d.deviceId !== mainRear.deviceId) || null;
 
     if (mainRear && mainFront && mainRear.deviceId !== mainFront.deviceId) {
       cameraIds.rear  = mainRear.deviceId;
       cameraIds.front = mainFront.deviceId;
-      noteTxt.textContent = 'Back and Front cameras detected. Instant remote switching ready.';
+      noteTxt.textContent = 'Cameras ready: ' + (mainRear.label || 'Back') + ' and ' + (mainFront.label || 'Front');
     }
   }
 
   window.addEventListener('message', event => {
     if (event.origin !== VDO_ORIGIN || !event.data) return;
-    if (event.data.deviceList) {
+    if (Array.isArray(event.data.deviceList)) {
       parseCameraList(event.data.deviceList);
+    } else if (event.data.action === 'deviceList' && Array.isArray(event.data.value)) {
+      parseCameraList(event.data.value);
     }
   });
 
   camFrame.addEventListener('load', () => {
     if (!started) return;
     if (!camFrame.src.startsWith(VDO_ORIGIN)) return;
-    setTimeout(requestDeviceList, 1800);
-    setTimeout(requestDeviceList, 4500);
+    if (!cameraIds.rear || !cameraIds.front) {
+      setTimeout(requestDeviceList, 1800);
+      setTimeout(requestDeviceList, 4500);
+    }
   });
 
   function setCamera(facing) {
@@ -166,24 +176,14 @@
 
     if (!started) return;
 
-    // Layer 1: Live camera swap inside VDO.Ninja (zero reload, zero prompt)
-    const targetId = (currentCam === 'rear') ? cameraIds.rear : cameraIds.front;
-    if (targetId && camFrame.contentWindow) {
-      try {
-        camFrame.contentWindow.postMessage({ changeVideoDevice: targetId }, VDO_ORIGIN);
-        noteTxt.textContent = 'Switched live to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera.';
-        return;
-      } catch (e) {}
-    }
-
-    // Layer 2: Auto-start fallback with &webcam&autostart&ad=1 (no Share Camera tap)
     if (camSwitchTimer) clearTimeout(camSwitchTimer);
+    // Unload briefly so Android releases the previous camera hardware cleanly
     camFrame.src = 'about:blank';
     noteTxt.textContent = 'Switching to ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera...';
     camSwitchTimer = setTimeout(() => {
       camFrame.src = buildPushUrl(currentCam);
       noteTxt.textContent = 'Streaming ' + (currentCam === 'rear' ? 'Back' : 'Front') + ' camera.';
-    }, 350);
+    }, 500);
   }
 
   function applyTorch(state) {
