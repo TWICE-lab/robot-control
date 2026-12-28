@@ -133,7 +133,7 @@
   .cam-wrap {
     width: 100%;
     aspect-ratio: 16 / 10;
-    background: #111111;
+    background: #000000;
     position: relative;
     overflow: hidden;
   }
@@ -206,19 +206,6 @@
     gap: 4px;
   }
 
-  .cal-item.full {
-    grid-column: 1 / -1;
-    padding-top: 6px;
-    border-top: 1px solid #e5e5e5;
-  }
-
-  .cal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-
   .cal-item input {
     width: 100%;
     accent-color: #111111;
@@ -240,7 +227,7 @@
     padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
   }
 
   .pad {
@@ -250,7 +237,7 @@
   }
 
   .btn {
-    height: 60px;
+    height: 56px;
     border: 2px solid #111111;
     border-radius: 12px;
     background: #ffffff;
@@ -279,23 +266,47 @@
     background: #444444;
   }
 
-  .speed-box {
+  .slider-box {
     border-top: 1.5px solid #e5e5e5;
     padding-top: 8px;
   }
 
-  .speed-row {
+  .slider-row {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
+    align-items: center;
+    font-size: 11px;
     font-weight: bold;
     margin-bottom: 4px;
+  }
+
+  .trim-controls {
+    display: grid;
+    grid-template-columns: 36px 1fr 34px 36px;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .nudge-btn {
+    height: 30px;
+    border: 1.5px solid #111111;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .nudge-btn:active {
+    background: #111111;
+    color: #ffffff;
   }
 
   input[type="range"] {
     width: 100%;
     accent-color: #111111;
-    height: 26px;
+    height: 24px;
     cursor: pointer;
   }
 
@@ -402,12 +413,12 @@
 
   @media (max-width: 899px) and (orientation: portrait) {
     .cam-wrap {
-      aspect-ratio: 16 / 11;
-      max-height: 40dvh;
+      aspect-ratio: 16 / 10;
+      max-height: 36dvh;
     }
 
     .btn {
-      height: 58px;
+      height: 54px;
     }
   }
 
@@ -456,13 +467,17 @@
     }
 
     .ctrl-body {
-      padding: 8px;
-      gap: 6px;
+      padding: 6px 8px;
+      gap: 5px;
     }
 
     .btn {
-      height: 50px;
+      height: 44px;
       font-size: 13px;
+    }
+
+    .slider-box {
+      padding-top: 5px;
     }
   }
 
@@ -532,7 +547,7 @@
     #map {
       flex: 1;
       height: 100%;
-      min-height: 150px;
+      min-height: 140px;
     }
 
     .ctrl-panel {
@@ -542,7 +557,7 @@
     }
 
     .btn {
-      height: 58px;
+      height: 54px;
     }
   }
 </style>
@@ -574,7 +589,7 @@
           <button class="tool-btn" id="torchBtn">LIGHT OFF</button>
           <button class="tool-btn" id="rotateBtn">ROT 0</button>
           <button class="tool-btn on" id="pathBtn">PATH ON</button>
-          <button class="tool-btn" id="calBtn">CAL / TRIM</button>
+          <button class="tool-btn" id="calBtn">CAL 30CM</button>
           <button class="tool-btn" id="reloadVidBtn">RELOAD</button>
         </div>
 
@@ -586,13 +601,6 @@
           <div class="cal-item">
             <span id="calHorizonLbl">PATH HORIZON: 44%</span>
             <input type="range" id="calHorizon" min="20" max="74" value="44">
-          </div>
-          <div class="cal-item full">
-            <div class="cal-head">
-              <span id="trimLbl">STEER TRIM: LEFT -8% (FIXES RIGHT DRIFT)</span>
-              <button class="mini-btn" id="resetTrimBtn">ZERO</button>
-            </div>
-            <input type="range" id="steerTrim" min="-30" max="30" step="1" value="-8">
           </div>
         </div>
       </section>
@@ -623,12 +631,25 @@
             <div></div>
           </div>
 
-          <div class="speed-box">
-            <div class="speed-row">
+          <div class="slider-box">
+            <div class="slider-row">
               <span>MOTOR POWER</span>
-              <span id="camStateHint">TRIM -8% | 30 CM</span>
+              <span id="camStateHint">30 CM CORRIDOR</span>
             </div>
             <input type="range" id="spd" min="80" max="255" value="140">
+          </div>
+
+          <div class="slider-box">
+            <div class="slider-row">
+              <span>STEER TRIM</span>
+              <span id="trimLbl">PULL LEFT -8%</span>
+            </div>
+            <div class="trim-controls">
+              <button class="nudge-btn" id="trimLeftBtn">L-</button>
+              <input type="range" id="steerTrim" min="-30" max="30" step="1" value="-8">
+              <button class="nudge-btn" id="resetTrimBtn">0</button>
+              <button class="nudge-btn" id="trimRightBtn">R+</button>
+            </div>
           </div>
         </div>
       </section>
@@ -682,6 +703,14 @@
     BOT_WIDTH_CM: 30
   };
 
+  const VDO_ORIGIN = 'https://vdo.ninja';
+
+  // CSS injected inside VDO.Ninja so both Back and Front video streams fill 100% of the box
+  const FILL_VIDEO_CSS =
+    'html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#000!important;}' +
+    '#container,.vidcon,.vidcon>div{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;inset:0!important;}' +
+    'video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;margin:0!important;padding:0!important;}';
+
   const cloudBadge    = document.getElementById('cloudBadge');
   const botBadge      = document.getElementById('botBadge');
   const driveBadge    = document.getElementById('driveBadge');
@@ -703,7 +732,9 @@
   const calHorizonLbl = document.getElementById('calHorizonLbl');
   const steerTrim     = document.getElementById('steerTrim');
   const trimLbl       = document.getElementById('trimLbl');
+  const trimLeftBtn   = document.getElementById('trimLeftBtn');
   const resetTrimBtn  = document.getElementById('resetTrimBtn');
+  const trimRightBtn  = document.getElementById('trimRightBtn');
 
   const arrow         = document.getElementById('arrow');
   const hdgTxt        = document.getElementById('hdgTxt');
@@ -744,11 +775,27 @@
   let steerCurrent = 0;
   let animId       = null;
 
-  // &cover forces VDO.Ninja to fill 100% of the box with no sidebars on all streams
-  function loadVideo() {
-    vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
-                   '&cleanoutput&autoplay&cover&scale=100&vb=3500&codec=h264,vp8&t=' + Date.now();
+  function injectFillStyle() {
+    if (!vidFrame.contentWindow) return;
+    try {
+      vidFrame.contentWindow.postMessage({ style: FILL_VIDEO_CSS }, VDO_ORIGIN);
+    } catch (e) {}
   }
+
+  function loadVideo() {
+    const encodedCss = btoa(encodeURIComponent(FILL_VIDEO_CSS));
+    vidFrame.src = VDO_ORIGIN + '/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
+                   '&cleanoutput&autoplay&cover&scale=100&vb=3500&codec=h264,vp8' +
+                   '&base64css=' + encodeURIComponent(encodedCss) +
+                   '&t=' + Date.now();
+  }
+
+  vidFrame.addEventListener('load', () => {
+    injectFillStyle();
+    setTimeout(injectFillStyle, 1200);
+    setTimeout(injectFillStyle, 3000);
+  });
+
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
@@ -773,28 +820,24 @@
     applyVideoRotation();
   });
 
-  function updateTrimUI() {
-    const t = Number(steerTrim.value);
-    if (t < 0) {
-      trimLbl.textContent = 'STEER TRIM: LEFT ' + t + '% (FIXES RIGHT DRIFT)';
-    } else if (t > 0) {
-      trimLbl.textContent = 'STEER TRIM: RIGHT -' + t + '% (FIXES LEFT DRIFT)';
+  function setTrimValue(val) {
+    const clamped = Math.max(-30, Math.min(30, Math.round(Number(val) || 0)));
+    steerTrim.value = clamped;
+    savePref('bot_steer_trim', clamped);
+
+    if (clamped < 0) {
+      trimLbl.textContent = 'PULL LEFT ' + clamped + '%';
+    } else if (clamped > 0) {
+      trimLbl.textContent = 'PULL RIGHT +' + clamped + '%';
     } else {
-      trimLbl.textContent = 'STEER TRIM: 0% (CENTERED)';
+      trimLbl.textContent = 'CENTER 0%';
     }
-    camStateHint.textContent = 'TRIM ' + (t > 0 ? '+' + t : t) + '% | 30 CM';
   }
 
-  steerTrim.addEventListener('input', () => {
-    savePref('bot_steer_trim', steerTrim.value);
-    updateTrimUI();
-  });
-
-  resetTrimBtn.addEventListener('click', () => {
-    steerTrim.value = 0;
-    savePref('bot_steer_trim', 0);
-    updateTrimUI();
-  });
+  steerTrim.addEventListener('input', () => setTrimValue(steerTrim.value));
+  trimLeftBtn.addEventListener('click', () => setTrimValue(Number(steerTrim.value) - 1));
+  trimRightBtn.addEventListener('click', () => setTrimValue(Number(steerTrim.value) + 1));
+  resetTrimBtn.addEventListener('click', () => setTrimValue(0));
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -988,6 +1031,9 @@
 
     torchBtn.textContent = torchOn ? 'LIGHT ON' : 'LIGHT OFF';
     torchBtn.classList.toggle('on', torchOn);
+
+    camStateHint.textContent = (currentCam === 'rear' ? 'BACK CAM' : 'FRONT CAM') +
+                               (torchOn ? ' + LIGHT' : ' | 30 CM');
   }
 
   function sendPhoneCmd(payload) {
@@ -1001,6 +1047,7 @@
     updatePhoneControlsUI();
     camStateHint.textContent = 'SWITCHING TO ' + (currentCam === 'rear' ? 'BACK' : 'FRONT') + '...';
     sendPhoneCmd({ cmd: 'camera', value: currentCam });
+    setTimeout(injectFillStyle, 2500);
   });
 
   torchBtn.addEventListener('click', () => {
@@ -1010,7 +1057,6 @@
     }
     torchOn = !torchOn;
     updatePhoneControlsUI();
-    camStateHint.textContent = torchOn ? 'LIGHT ON' : 'LIGHT OFF';
     sendPhoneCmd({ cmd: 'torch', value: torchOn });
   });
 
@@ -1219,7 +1265,7 @@
   });
 
   updatePhoneControlsUI();
-  updateTrimUI();
+  setTrimValue(steerTrim.value);
   applyVideoRotation();
   resizeCanvas();
   updatePathUI();
