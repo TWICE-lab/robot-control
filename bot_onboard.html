@@ -29,7 +29,6 @@
   iframe { width: 100%; height: 100%; border: 0; }
   .note { margin-top: 10px; font-size: 12px; color: #555555; line-height: 1.4; }
 
-  /* Full-Black Power Saver & Anti-Touch Shield */
   .dim-shield {
     display: none;
     position: fixed;
@@ -86,7 +85,7 @@
       <iframe id="camFrame" allow="camera; microphone; autoplay; fullscreen"></iframe>
     </div>
 
-    <div class="note" id="noteTxt">Tap START once, confirm the AWAKE badge turns dark, then tap DIM SHIELD before driving to cut heat and prevent accidental touches.</div>
+    <div class="note" id="noteTxt">Max quality mode active (1080p, 10 Mbps cap, detail lock). Confirm AWAKE turns dark, then tap DIM SHIELD before driving.</div>
   </div>
 
   <div class="dim-shield" id="dimShield">
@@ -134,7 +133,6 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  // Persistent Screen Wake Lock with automatic re-acquire
   async function acquireWakeLock() {
     if (!('wakeLock' in navigator)) {
       wakeBadge.textContent = 'NO WAKELOCK';
@@ -173,14 +171,12 @@
     if (started) acquireWakeLock();
   });
 
-  // Periodic Wake Lock heartbeat every 15 seconds
   setInterval(() => {
     if (started && document.visibilityState === 'visible') {
       acquireWakeLock();
     }
   }, 15000);
 
-  // Fullscreen Pure-Black Shield (saves OLED power, reduces heat, blocks accidental bumps)
   dimBtn.addEventListener('click', () => {
     dimShield.classList.add('active');
     if (started) acquireWakeLock();
@@ -275,7 +271,7 @@
       ' | FRONT: ' + (cameraLabels.front || 'default front');
   }
 
-  // Cooler 720p 25fps high-clarity profile (prevents thermal/RAM shutdowns during 4G hotspotting)
+  // Max-sharpness motion profile: 1080p, 20 fps (high bits per frame), 10 Mbps ceiling, detail lock
   function buildPushUrl(facing) {
     const isFront = (facing === 'front');
     const exactLabel = isFront ? cameraLabels.front : cameraLabels.rear;
@@ -288,7 +284,7 @@
       url += '&videodevice=' + encodeURIComponent(exactLabel.replace(/\s+/g, '_'));
     }
 
-    url += '&cleanoutput&quality=1&maxframerate=25&noscale&ovb=2200&ptz&t=' + Date.now();
+    url += '&cleanoutput&cover&quality=0&maxframerate=20&noscale&contenthint=detail&ovb=10000&ab=32&ptz&t=' + Date.now();
     return url;
   }
 
