@@ -269,10 +269,10 @@
   }
 
   .farm-body {
-    padding: 9px 10px;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
   }
 
   .farm-row-2 {
@@ -295,7 +295,7 @@
   }
 
   .fbtn {
-    padding: 9px 6px;
+    padding: 8px 6px;
     border: 1.5px solid #111111;
     border-radius: 8px;
     background: #ffffff;
@@ -333,14 +333,50 @@
     font-weight: bold;
   }
 
+  /* Live Servo Angle & Swing Speed Controls */
+  .servo-box {
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    background: #fafafa;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .servo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .servo-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .servo-lbl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    font-weight: bold;
+    color: #222222;
+  }
+
+  .servo-box input[type="range"] {
+    height: 18px;
+  }
+
   .farm-status {
     font-size: 11px;
     color: #333333;
     background: #f6f6f6;
     border: 1px solid #dddddd;
     border-radius: 7px;
-    padding: 6px 8px;
-    line-height: 1.35;
+    padding: 5px 8px;
+    line-height: 1.3;
   }
 
   /* Drive Controls */
@@ -609,6 +645,7 @@
     }
 
     .farm-panel .panel-head,
+    .farm-panel .servo-box,
     .farm-panel .farm-row-3,
     .farm-panel .farm-row-auto,
     .farm-panel .farm-status {
@@ -744,7 +781,7 @@
     #map {
       flex: 1;
       height: 100%;
-      min-height: 140px;
+      min-height: 110px;
     }
 
     .ctrl-panel {
@@ -755,7 +792,7 @@
 
     /* 3-Row Right Column when Farming Mode is Active */
     body.farming-mode .workspace {
-      grid-template-rows: minmax(140px, 1fr) auto auto;
+      grid-template-rows: minmax(110px, 1fr) auto auto;
     }
 
     body.farming-mode .cam-panel {
@@ -776,18 +813,32 @@
       order: initial;
     }
 
+    body.farming-mode .farm-body {
+      padding: 6px 8px;
+      gap: 5px;
+    }
+
+    body.farming-mode .fbtn {
+      padding: 6px 5px;
+      font-size: 10px;
+    }
+
     body.farming-mode .ctrl-panel {
       grid-row: 3;
     }
 
     body.farming-mode .btn {
-      height: 44px;
-      font-size: 14px;
+      height: 40px;
+      font-size: 13px;
     }
 
     body.farming-mode .ctrl-body {
-      padding: 8px;
-      gap: 6px;
+      padding: 6px 8px;
+      gap: 5px;
+    }
+
+    body.farming-mode .slider-box {
+      padding-top: 5px;
     }
 
     .btn {
@@ -853,13 +904,40 @@
       <!-- Farming Mode Panel -->
       <section class="panel farm-panel" id="farmPanel">
         <div class="panel-head">
-          <span>FARMING &amp; PLOT NAVIGATION</span>
+          <span>FARMING &amp; SPRAY CONTROL</span>
           <span id="farmStateBadge">IDLE</span>
         </div>
         <div class="farm-body">
           <div class="farm-row-2">
             <button class="fbtn" id="waterBtn">WATERING: OFF</button>
             <button class="fbtn" id="sweepTestBtn">TEST SWING</button>
+          </div>
+
+          <!-- Live Spray Servo Angle & Speed Adjustment -->
+          <div class="servo-box">
+            <div class="servo-grid">
+              <div class="servo-item">
+                <div class="servo-lbl">
+                  <span>LEFT ANGLE</span>
+                  <span id="servoMinLbl">40&deg;</span>
+                </div>
+                <input type="range" id="servoMinInput" min="0" max="180" step="2" value="40">
+              </div>
+              <div class="servo-item">
+                <div class="servo-lbl">
+                  <span>RIGHT ANGLE</span>
+                  <span id="servoMaxLbl">140&deg;</span>
+                </div>
+                <input type="range" id="servoMaxInput" min="0" max="180" step="2" value="140">
+              </div>
+            </div>
+            <div class="servo-item">
+              <div class="servo-lbl">
+                <span>SWING SPEED</span>
+                <span id="servoSpdLbl">5 / 10 (100&deg; ARC)</span>
+              </div>
+              <input type="range" id="servoSpdInput" min="1" max="10" step="1" value="5">
+            </div>
           </div>
 
           <div class="farm-row-3">
@@ -879,7 +957,7 @@
           </div>
 
           <div class="farm-status" id="farmStatusTxt">
-            Tap DRAW PLOT to tap corners on the map, or drive the bot to each corner and tap MARK BOT.
+            Adjust LEFT/RIGHT angles while idle to preview endpoints, or tap TEST SWING.
           </div>
         </div>
       </section>
@@ -1011,6 +1089,12 @@
   const farmStateBadge  = document.getElementById('farmStateBadge');
   const waterBtn        = document.getElementById('waterBtn');
   const sweepTestBtn    = document.getElementById('sweepTestBtn');
+  const servoMinInput   = document.getElementById('servoMinInput');
+  const servoMaxInput   = document.getElementById('servoMaxInput');
+  const servoSpdInput   = document.getElementById('servoSpdInput');
+  const servoMinLbl     = document.getElementById('servoMinLbl');
+  const servoMaxLbl     = document.getElementById('servoMaxLbl');
+  const servoSpdLbl     = document.getElementById('servoSpdLbl');
   const drawPlotBtn     = document.getElementById('drawPlotBtn');
   const markCornerBtn   = document.getElementById('markCornerBtn');
   const clearPlotBtn    = document.getElementById('clearPlotBtn');
@@ -1045,37 +1129,41 @@
     try { localStorage.setItem(key, String(val)); } catch (e) {}
   }
 
-  let appMode      = loadPref('bot_app_mode', 'delivery');
-  let currentCam   = 'rear';
-  let torchOn      = false;
-  let rotAngle     = Number(loadPref('bot_rot', 0)) % 360;
-  let pathOn       = loadPref('bot_path_on', '1') !== '0';
-  calWidth.value   = Number(loadPref('bot_path_w', 54));
-  calHorizon.value = Number(loadPref('bot_path_h', 44));
-  steerTrim.value  = Number(loadPref('bot_steer_trim', -8));
+  let appMode          = loadPref('bot_app_mode', 'delivery');
+  let currentCam       = 'rear';
+  let torchOn          = false;
+  let rotAngle         = Number(loadPref('bot_rot', 0)) % 360;
+  let pathOn           = loadPref('bot_path_on', '1') !== '0';
+  calWidth.value       = Number(loadPref('bot_path_w', 54));
+  calHorizon.value     = Number(loadPref('bot_path_h', 44));
+  steerTrim.value      = Number(loadPref('bot_steer_trim', -8));
+  servoMinInput.value  = Number(loadPref('bot_servo_min', 40));
+  servoMaxInput.value  = Number(loadPref('bot_servo_max', 140));
+  servoSpdInput.value  = Number(loadPref('bot_servo_spd', 5));
 
   // Farming state
-  let waterOn        = false;
-  let sweepTestOn    = false;
-  let drawMode       = false;
-  let fenceEnabled   = true;
-  let autoFarmActive = false;
-  let autoFarmTimer  = null;
-  let farmPoly       = []; // [[lat, lng], ...]
-  let farmWaypoints  = []; // [[lat, lng], ...]
-  let currentWpIdx   = 0;
+  let waterOn          = false;
+  let sweepTestOn      = false;
+  let drawMode         = false;
+  let fenceEnabled     = true;
+  let autoFarmActive   = false;
+  let autoFarmTimer    = null;
+  let servoSendTimer   = null;
+  let farmPoly         = [];
+  let farmWaypoints    = [];
+  let currentWpIdx     = 0;
 
   // Telemetry state
-  let lastCoords     = null; // [lat, lng]
-  let lastHdg        = null;
-  let lastAcc        = 999;
-  let lastTelemTime  = 0;
+  let lastCoords       = null;
+  let lastHdg          = null;
+  let lastAcc          = 999;
+  let lastTelemTime    = 0;
 
-  let activeDir    = null;
-  let holdTimer    = null;
-  let steerTarget  = 0;
-  let steerCurrent = 0;
-  let animId       = null;
+  let activeDir        = null;
+  let holdTimer        = null;
+  let steerTarget      = 0;
+  let steerCurrent     = 0;
+  let animId           = null;
 
   // Clean original VDO.Ninja viewer link
   function loadVideo() {
@@ -1148,6 +1236,86 @@
 
   modeDeliveryBtn.addEventListener('click', () => setAppMode('delivery'));
   modeFarmingBtn.addEventListener('click', () => setAppMode('farming'));
+
+  // Live Servo Angle & Speed Control
+  function updateServoUI() {
+    let minA = Math.max(0, Math.min(180, Number(servoMinInput.value) || 0));
+    let maxA = Math.max(0, Math.min(180, Number(servoMaxInput.value) || 180));
+    let spd  = Math.max(1, Math.min(10, Number(servoSpdInput.value) || 5));
+
+    servoMinInput.value = minA;
+    servoMaxInput.value = maxA;
+    servoSpdInput.value = spd;
+
+    const arc = Math.abs(maxA - minA);
+    servoMinLbl.textContent = minA + '\u00B0';
+    servoMaxLbl.textContent = maxA + '\u00B0';
+    servoSpdLbl.textContent = spd + ' / 10 (' + (arc === 0 ? 'FIXED' : (arc + '\u00B0 ARC')) + ')';
+
+    savePref('bot_servo_min', minA);
+    savePref('bot_servo_max', maxA);
+    savePref('bot_servo_spd', spd);
+  }
+
+  function sendServoConfig(previewAngle, immediate) {
+    const minA = Number(servoMinInput.value);
+    const maxA = Number(servoMaxInput.value);
+    const spd  = Number(servoSpdInput.value);
+    const prev = (typeof previewAngle === 'number') ? previewAngle : -1;
+    const cmd  = 'C,' + minA + ',' + maxA + ',' + spd + ',' + prev;
+
+    if (immediate) {
+      if (servoSendTimer) {
+        clearTimeout(servoSendTimer);
+        servoSendTimer = null;
+      }
+      sendFarmCmd(cmd);
+      return;
+    }
+
+    if (servoSendTimer) return;
+    servoSendTimer = setTimeout(() => {
+      servoSendTimer = null;
+      const curCmd = 'C,' + servoMinInput.value + ',' + servoMaxInput.value + ',' + servoSpdInput.value + ',' + prev;
+      sendFarmCmd(curCmd);
+    }, 90);
+  }
+
+  servoMinInput.addEventListener('input', () => {
+    if (Number(servoMinInput.value) > Number(servoMaxInput.value)) {
+      servoMaxInput.value = servoMinInput.value;
+    }
+    updateServoUI();
+    sendServoConfig(Number(servoMinInput.value), false);
+  });
+
+  servoMinInput.addEventListener('change', () => {
+    updateServoUI();
+    sendServoConfig(Number(servoMinInput.value), true);
+  });
+
+  servoMaxInput.addEventListener('input', () => {
+    if (Number(servoMaxInput.value) < Number(servoMinInput.value)) {
+      servoMinInput.value = servoMaxInput.value;
+    }
+    updateServoUI();
+    sendServoConfig(Number(servoMaxInput.value), false);
+  });
+
+  servoMaxInput.addEventListener('change', () => {
+    updateServoUI();
+    sendServoConfig(Number(servoMaxInput.value), true);
+  });
+
+  servoSpdInput.addEventListener('input', () => {
+    updateServoUI();
+    sendServoConfig(-1, false);
+  });
+
+  servoSpdInput.addEventListener('change', () => {
+    updateServoUI();
+    sendServoConfig(-1, true);
+  });
 
   // 30 cm Imaginary Path Overlay
   function resizeCanvas() {
@@ -1554,7 +1722,7 @@
     } else {
       farmWaypoints = [];
       farmStatusTxt.textContent =
-        'Tap DRAW PLOT to tap corners on the map, or drive the bot to each corner and tap MARK BOT.';
+        'Adjust LEFT/RIGHT angles while idle to preview endpoints, or tap TEST SWING.';
     }
 
     savePref('bot_farm_poly', JSON.stringify(farmPoly));
@@ -1607,6 +1775,7 @@
     waterOn = !waterOn;
     if (waterOn) sweepTestOn = false;
     updateFarmButtonsUI();
+    sendServoConfig(-1, true);
     sendFarmCmd(waterOn ? 'W,1' : 'W,0');
   });
 
@@ -1614,6 +1783,7 @@
     sweepTestOn = !sweepTestOn;
     if (sweepTestOn) waterOn = false;
     updateFarmButtonsUI();
+    sendServoConfig(-1, true);
     sendFarmCmd(sweepTestOn ? 'T,1' : 'T,0');
   });
 
@@ -1689,7 +1859,6 @@
       return;
     }
 
-    // Hard boundary recovery: if outside polygon, steer back to centroid first
     const inside = isPointInPolygon(lastCoords[0], lastCoords[1], farmPoly);
     let target = farmWaypoints[currentWpIdx];
 
@@ -1727,7 +1896,7 @@
 
       farmStatusTxt.textContent =
         'Auto WP ' + (currentWpIdx + 1) + '/' + farmWaypoints.length +
-        ' | Dist ' + distM.toFixed(1) + 'm | GPS ±' + lastAcc + 'm';
+        ' | Dist ' + distM.toFixed(1) + 'm | GPS \u00B1' + lastAcc + 'm';
     }
 
     const targetBrg = bearingDegrees(lastCoords[0], lastCoords[1], target[0], target[1]);
@@ -1744,6 +1913,7 @@
         waterOn = true;
         sweepTestOn = false;
         updateFarmButtonsUI();
+        sendServoConfig(-1, true);
         sendFarmCmd('W,1');
       }
       sendDrive('F');
@@ -1810,6 +1980,7 @@
     client.subscribe(['bot/status', 'bot/telemetry', 'bot/phone_state', 'bot/farm_state']);
     sendPhoneCmd({ cmd: 'sync' });
     sendFarmCmd('S,0');
+    sendServoConfig(-1, true);
   });
 
   client.on('close', () => {
@@ -1824,6 +1995,7 @@
       const online = (text === 'ONLINE');
       botBadge.textContent = online ? 'BOT ON' : 'OFFLINE';
       botBadge.classList.toggle('live', online);
+      if (online) sendServoConfig(-1, true);
     } else if (topic === 'bot/farm_state') {
       waterOn     = (text === 'WATER_ON');
       sweepTestOn = (text === 'SWEEP_ONLY');
@@ -1868,7 +2040,6 @@
 
           updateFenceBadge();
 
-          // Manual geofence guard in Farming Mode (stops forward drive if bot leaves boundary)
           if (appMode === 'farming' && fenceEnabled && !autoFarmActive &&
               farmPoly.length >= 3 && activeDir === 'F' &&
               !isPointInPolygon(lastCoords[0], lastCoords[1], farmPoly)) {
@@ -1991,6 +2162,7 @@
   setAppMode(appMode);
   updatePhoneControlsUI();
   updateFarmButtonsUI();
+  updateServoUI();
   setTrimValue(steerTrim.value);
   renderFarmMap();
   applyVideoRotation();
