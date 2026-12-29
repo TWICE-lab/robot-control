@@ -39,6 +39,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 8px 12px;
     border: 2px solid #111111;
@@ -51,13 +52,35 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
+    flex-wrap: wrap;
   }
 
   .brand h1 {
     font-size: 14px;
     letter-spacing: 0.5px;
     white-space: nowrap;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    border: 1.5px solid #111111;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .mode-btn {
+    border: 0;
+    background: #ffffff;
+    color: #111111;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: #111111;
+    color: #ffffff;
   }
 
   .kbd-hint {
@@ -93,6 +116,12 @@
     color: #ffffff;
   }
 
+  .badge.warn {
+    background: #d32f2f;
+    border-color: #d32f2f;
+    color: #ffffff;
+  }
+
   .map-jump-btn {
     border: 1.5px solid #111111;
     background: #ffffff;
@@ -123,6 +152,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 6px;
     padding: 7px 10px;
     border-bottom: 1.5px solid #e5e5e5;
     font-size: 11px;
@@ -130,7 +160,12 @@
     letter-spacing: 0.4px;
   }
 
-  /* 16:9 container matches native landscape phone video cleanly */
+  .head-actions {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
   .cam-wrap {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -224,6 +259,91 @@
     font-weight: bold;
   }
 
+  /* Farming Mode Panel (Hidden cleanly in Delivery Mode) */
+  .farm-panel {
+    display: none;
+  }
+
+  body.farming-mode .farm-panel {
+    display: flex;
+  }
+
+  .farm-body {
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .farm-row-2 {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 6px;
+  }
+
+  .farm-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .farm-row-auto {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .fbtn {
+    padding: 9px 6px;
+    border: 1.5px solid #111111;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .fbtn.on {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .fbtn.water-on {
+    background: #0277bd;
+    border-color: #0277bd;
+    color: #ffffff;
+  }
+
+  .fbtn.auto-on {
+    background: #2e7d32;
+    border-color: #2e7d32;
+    color: #ffffff;
+  }
+
+  .farm-select {
+    padding: 7px 6px;
+    border: 1.5px solid #111111;
+    border-radius: 7px;
+    background: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+  }
+
+  .farm-status {
+    font-size: 11px;
+    color: #333333;
+    background: #f6f6f6;
+    border: 1px solid #dddddd;
+    border-radius: 7px;
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
+
+  /* Drive Controls */
   .ctrl-body {
     padding: 10px;
     display: flex;
@@ -238,7 +358,7 @@
   }
 
   .btn {
-    height: 56px;
+    height: 54px;
     border: 2px solid #111111;
     border-radius: 12px;
     background: #ffffff;
@@ -269,7 +389,7 @@
 
   .slider-box {
     border-top: 1.5px solid #e5e5e5;
-    padding-top: 8px;
+    padding-top: 7px;
   }
 
   .slider-row {
@@ -289,7 +409,7 @@
   }
 
   .nudge-btn {
-    height: 30px;
+    height: 28px;
     border: 1.5px solid #111111;
     border-radius: 7px;
     background: #ffffff;
@@ -307,7 +427,7 @@
   input[type="range"] {
     width: 100%;
     accent-color: #111111;
-    height: 24px;
+    height: 22px;
     cursor: pointer;
   }
 
@@ -400,30 +520,37 @@
     cursor: pointer;
   }
 
+  .mini-btn.on {
+    background: #111111;
+    color: #ffffff;
+  }
+
   #map {
     width: 100%;
-    height: 220px;
+    height: 230px;
     z-index: 1;
   }
 
+  /* Phone Portrait Ordering */
   .cam-panel   { order: 1; }
   .mini-hud    { order: 2; }
-  .ctrl-panel  { order: 3; }
-  .map-panel   { order: 4; }
-  .telem-panel { order: 5; }
+  .farm-panel  { order: 3; }
+  .ctrl-panel  { order: 4; }
+  .map-panel   { order: 5; }
+  .telem-panel { order: 6; }
 
   @media (max-width: 899px) and (orientation: portrait) {
     .cam-wrap {
       aspect-ratio: 16 / 9;
-      max-height: 36dvh;
+      max-height: 35dvh;
     }
 
     .btn {
-      height: 54px;
+      height: 52px;
     }
   }
 
-  /* Compact Phone Landscape Cockpit (fits Drive Pad + Power + Steer Trim cleanly) */
+  /* Compact Phone Landscape Cockpit */
   @media (max-width: 899px) and (max-height: 540px) and (orientation: landscape) {
     .app {
       height: 100dvh;
@@ -446,12 +573,15 @@
     .workspace {
       flex: 1;
       min-height: 0;
-      grid-template-columns: 1.45fr 1fr;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: auto 1fr;
       gap: 6px;
     }
 
     .cam-panel {
-      order: 1;
+      grid-column: 1;
+      grid-row: 1 / 3;
+      order: initial;
       height: 100%;
       min-height: 0;
     }
@@ -472,10 +602,38 @@
       font-size: 9px;
     }
 
+    .farm-panel {
+      grid-column: 2;
+      grid-row: 1;
+      order: initial;
+    }
+
+    .farm-panel .panel-head,
+    .farm-panel .farm-row-3,
+    .farm-panel .farm-row-auto,
+    .farm-panel .farm-status {
+      display: none;
+    }
+
+    .farm-body {
+      padding: 4px;
+    }
+
+    .fbtn {
+      padding: 6px 4px;
+      font-size: 10px;
+    }
+
     .ctrl-panel {
-      order: 2;
+      grid-column: 2;
+      grid-row: 2;
+      order: initial;
       height: 100%;
       justify-content: space-between;
+    }
+
+    body:not(.farming-mode) .ctrl-panel {
+      grid-row: 1 / 3;
     }
 
     .panel-head {
@@ -484,7 +642,7 @@
     }
 
     .ctrl-body {
-      padding: 6px;
+      padding: 5px 6px;
       gap: 4px;
       flex: 1;
       justify-content: space-evenly;
@@ -495,30 +653,31 @@
     }
 
     .btn {
-      height: 38px;
+      height: 36px;
       font-size: 12px;
       border-radius: 9px;
     }
 
     .slider-box {
-      padding-top: 4px;
+      padding-top: 3px;
     }
 
     .slider-row {
       font-size: 10px;
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
 
     input[type="range"] {
-      height: 18px;
+      height: 16px;
     }
 
     .nudge-btn {
-      height: 24px;
+      height: 22px;
       font-size: 10px;
     }
   }
 
+  /* Laptop & Desktop Full-Screen Cockpit (900px and up) */
   @media (min-width: 900px) {
     html, body {
       height: 100dvh;
@@ -527,12 +686,12 @@
 
     .app {
       height: 100dvh;
-      padding: 12px 16px;
-      gap: 12px;
+      padding: 10px 14px;
+      gap: 10px;
     }
 
     .brand h1 {
-      font-size: 16px;
+      font-size: 15px;
     }
 
     .kbd-hint {
@@ -547,9 +706,9 @@
     .workspace {
       flex: 1;
       min-height: 0;
-      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 390px);
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 420px);
       grid-template-rows: minmax(0, 1fr) auto;
-      gap: 12px;
+      gap: 10px;
     }
 
     .cam-panel {
@@ -594,8 +753,45 @@
       order: initial;
     }
 
+    /* 3-Row Right Column when Farming Mode is Active */
+    body.farming-mode .workspace {
+      grid-template-rows: minmax(140px, 1fr) auto auto;
+    }
+
+    body.farming-mode .cam-panel {
+      grid-row: 1 / 3;
+    }
+
+    body.farming-mode .telem-panel {
+      grid-row: 3;
+    }
+
+    body.farming-mode .map-panel {
+      grid-row: 1;
+    }
+
+    body.farming-mode .farm-panel {
+      grid-column: 2;
+      grid-row: 2;
+      order: initial;
+    }
+
+    body.farming-mode .ctrl-panel {
+      grid-row: 3;
+    }
+
+    body.farming-mode .btn {
+      height: 44px;
+      font-size: 14px;
+    }
+
+    body.farming-mode .ctrl-body {
+      padding: 8px;
+      gap: 6px;
+    }
+
     .btn {
-      height: 54px;
+      height: 52px;
     }
   }
 </style>
@@ -605,10 +801,15 @@
     <header class="topbar">
       <div class="brand">
         <h1>GLOBAL BOT CONTROL</h1>
+        <div class="mode-switch">
+          <button class="mode-btn active" id="modeDeliveryBtn">DELIVERY</button>
+          <button class="mode-btn" id="modeFarmingBtn">FARMING</button>
+        </div>
         <span class="kbd-hint">KEYS: WASD / ARROWS / SPACE</span>
       </div>
       <div class="badges">
         <span class="badge" id="driveBadge">STOP</span>
+        <span class="badge" id="fenceBadge" style="display:none;">NO PLOT</span>
         <span class="badge" id="cloudBadge">CLOUD</span>
         <span class="badge" id="botBadge">OFFLINE</span>
         <button class="map-jump-btn" id="mapJumpBtn">MAP</button>
@@ -648,6 +849,40 @@
         <span id="miniSpd">0.0 km/h</span>
         <span id="miniGps">GPS Waiting</span>
       </div>
+
+      <!-- Farming Mode Panel -->
+      <section class="panel farm-panel" id="farmPanel">
+        <div class="panel-head">
+          <span>FARMING &amp; PLOT NAVIGATION</span>
+          <span id="farmStateBadge">IDLE</span>
+        </div>
+        <div class="farm-body">
+          <div class="farm-row-2">
+            <button class="fbtn" id="waterBtn">WATERING: OFF</button>
+            <button class="fbtn" id="sweepTestBtn">TEST SWING</button>
+          </div>
+
+          <div class="farm-row-3">
+            <button class="fbtn" id="drawPlotBtn">DRAW PLOT</button>
+            <button class="fbtn" id="markCornerBtn">MARK BOT</button>
+            <button class="fbtn" id="clearPlotBtn">CLEAR PLOT</button>
+          </div>
+
+          <div class="farm-row-auto">
+            <button class="fbtn" id="autoFarmBtn">START AUTO FARM</button>
+            <button class="fbtn on" id="fenceToggleBtn">FENCE ON</button>
+            <select class="farm-select" id="rowSpacingSel" title="Row spacing">
+              <option value="2">2m ROW</option>
+              <option value="3" selected>3m ROW</option>
+              <option value="5">5m ROW</option>
+            </select>
+          </div>
+
+          <div class="farm-status" id="farmStatusTxt">
+            Tap DRAW PLOT to tap corners on the map, or drive the bot to each corner and tap MARK BOT.
+          </div>
+        </div>
+      </section>
 
       <section class="panel ctrl-panel">
         <div class="panel-head">
@@ -695,7 +930,10 @@
       <section class="panel map-panel" id="mapSection">
         <div class="panel-head">
           <span>LIVE GPS MAP</span>
-          <button class="mini-btn" id="centerMapBtn">CENTER BOT</button>
+          <div class="head-actions">
+            <button class="mini-btn" id="satToggleBtn">SAT</button>
+            <button class="mini-btn" id="centerMapBtn">CENTER BOT</button>
+          </div>
         </div>
         <div id="map"></div>
       </section>
@@ -741,45 +979,61 @@
     BOT_WIDTH_CM: 30
   };
 
-  const cloudBadge    = document.getElementById('cloudBadge');
-  const botBadge      = document.getElementById('botBadge');
-  const driveBadge    = document.getElementById('driveBadge');
-  const camWrap       = document.getElementById('camWrap');
-  const vidFrame      = document.getElementById('vidFrame');
-  const pathCanvas    = document.getElementById('pathCanvas');
-  const ctx           = pathCanvas.getContext('2d');
+  const modeDeliveryBtn = document.getElementById('modeDeliveryBtn');
+  const modeFarmingBtn  = document.getElementById('modeFarmingBtn');
+  const cloudBadge      = document.getElementById('cloudBadge');
+  const botBadge        = document.getElementById('botBadge');
+  const driveBadge      = document.getElementById('driveBadge');
+  const fenceBadge      = document.getElementById('fenceBadge');
+  const camWrap         = document.getElementById('camWrap');
+  const vidFrame        = document.getElementById('vidFrame');
+  const pathCanvas      = document.getElementById('pathCanvas');
+  const ctx             = pathCanvas.getContext('2d');
 
-  const camSwitchBtn  = document.getElementById('camSwitchBtn');
-  const torchBtn      = document.getElementById('torchBtn');
-  const rotateBtn     = document.getElementById('rotateBtn');
-  const pathBtn       = document.getElementById('pathBtn');
-  const calBtn        = document.getElementById('calBtn');
-  const reloadVidBtn  = document.getElementById('reloadVidBtn');
-  const calBar        = document.getElementById('calBar');
-  const calWidth      = document.getElementById('calWidth');
-  const calHorizon    = document.getElementById('calHorizon');
-  const calWidthLbl   = document.getElementById('calWidthLbl');
-  const calHorizonLbl = document.getElementById('calHorizonLbl');
-  const steerTrim     = document.getElementById('steerTrim');
-  const trimLbl       = document.getElementById('trimLbl');
-  const trimLeftBtn   = document.getElementById('trimLeftBtn');
-  const resetTrimBtn  = document.getElementById('resetTrimBtn');
-  const trimRightBtn  = document.getElementById('trimRightBtn');
+  const camSwitchBtn    = document.getElementById('camSwitchBtn');
+  const torchBtn        = document.getElementById('torchBtn');
+  const rotateBtn       = document.getElementById('rotateBtn');
+  const pathBtn         = document.getElementById('pathBtn');
+  const calBtn          = document.getElementById('calBtn');
+  const reloadVidBtn    = document.getElementById('reloadVidBtn');
+  const calBar          = document.getElementById('calBar');
+  const calWidth        = document.getElementById('calWidth');
+  const calHorizon      = document.getElementById('calHorizon');
+  const calWidthLbl     = document.getElementById('calWidthLbl');
+  const calHorizonLbl   = document.getElementById('calHorizonLbl');
+  const steerTrim       = document.getElementById('steerTrim');
+  const trimLbl         = document.getElementById('trimLbl');
+  const trimLeftBtn     = document.getElementById('trimLeftBtn');
+  const resetTrimBtn    = document.getElementById('resetTrimBtn');
+  const trimRightBtn    = document.getElementById('trimRightBtn');
 
-  const arrow         = document.getElementById('arrow');
-  const hdgTxt        = document.getElementById('hdgTxt');
-  const latTxt        = document.getElementById('latTxt');
-  const lngTxt        = document.getElementById('lngTxt');
-  const accTxt        = document.getElementById('accTxt');
-  const spdTxt        = document.getElementById('spdTxt');
-  const miniHdg       = document.getElementById('miniHdg');
-  const miniSpd       = document.getElementById('miniSpd');
-  const miniGps       = document.getElementById('miniGps');
-  const spdInput      = document.getElementById('spd');
-  const spdLabel      = document.getElementById('spdLabel');
-  const camStateHint  = document.getElementById('camStateHint');
-  const centerMapBtn  = document.getElementById('centerMapBtn');
-  const mapJumpBtn    = document.getElementById('mapJumpBtn');
+  // Farming UI Elements
+  const farmStateBadge  = document.getElementById('farmStateBadge');
+  const waterBtn        = document.getElementById('waterBtn');
+  const sweepTestBtn    = document.getElementById('sweepTestBtn');
+  const drawPlotBtn     = document.getElementById('drawPlotBtn');
+  const markCornerBtn   = document.getElementById('markCornerBtn');
+  const clearPlotBtn    = document.getElementById('clearPlotBtn');
+  const autoFarmBtn     = document.getElementById('autoFarmBtn');
+  const fenceToggleBtn  = document.getElementById('fenceToggleBtn');
+  const rowSpacingSel   = document.getElementById('rowSpacingSel');
+  const farmStatusTxt   = document.getElementById('farmStatusTxt');
+  const satToggleBtn    = document.getElementById('satToggleBtn');
+
+  const arrow           = document.getElementById('arrow');
+  const hdgTxt          = document.getElementById('hdgTxt');
+  const latTxt          = document.getElementById('latTxt');
+  const lngTxt          = document.getElementById('lngTxt');
+  const accTxt          = document.getElementById('accTxt');
+  const spdTxt          = document.getElementById('spdTxt');
+  const miniHdg         = document.getElementById('miniHdg');
+  const miniSpd         = document.getElementById('miniSpd');
+  const miniGps         = document.getElementById('miniGps');
+  const spdInput        = document.getElementById('spd');
+  const spdLabel        = document.getElementById('spdLabel');
+  const camStateHint    = document.getElementById('camStateHint');
+  const centerMapBtn    = document.getElementById('centerMapBtn');
+  const mapJumpBtn      = document.getElementById('mapJumpBtn');
 
   function loadPref(key, fallback) {
     try {
@@ -791,6 +1045,7 @@
     try { localStorage.setItem(key, String(val)); } catch (e) {}
   }
 
+  let appMode      = loadPref('bot_app_mode', 'delivery');
   let currentCam   = 'rear';
   let torchOn      = false;
   let rotAngle     = Number(loadPref('bot_rot', 0)) % 360;
@@ -798,6 +1053,23 @@
   calWidth.value   = Number(loadPref('bot_path_w', 54));
   calHorizon.value = Number(loadPref('bot_path_h', 44));
   steerTrim.value  = Number(loadPref('bot_steer_trim', -8));
+
+  // Farming state
+  let waterOn        = false;
+  let sweepTestOn    = false;
+  let drawMode       = false;
+  let fenceEnabled   = true;
+  let autoFarmActive = false;
+  let autoFarmTimer  = null;
+  let farmPoly       = []; // [[lat, lng], ...]
+  let farmWaypoints  = []; // [[lat, lng], ...]
+  let currentWpIdx   = 0;
+
+  // Telemetry state
+  let lastCoords     = null; // [lat, lng]
+  let lastHdg        = null;
+  let lastAcc        = 999;
+  let lastTelemTime  = 0;
 
   let activeDir    = null;
   let holdTimer    = null;
@@ -810,7 +1082,6 @@
     vidFrame.src = 'https://vdo.ninja/?view=' + encodeURIComponent(CONFIG.STREAM_ID) +
                    '&cleanoutput&autoplay&t=' + Date.now();
   }
-
   reloadVidBtn.addEventListener('click', loadVideo);
   loadVideo();
 
@@ -854,6 +1125,31 @@
   trimRightBtn.addEventListener('click', () => setTrimValue(Number(steerTrim.value) + 1));
   resetTrimBtn.addEventListener('click', () => setTrimValue(0));
 
+  // Mode Switcher (Delivery vs Farming)
+  function setAppMode(mode) {
+    appMode = (mode === 'farming') ? 'farming' : 'delivery';
+    savePref('bot_app_mode', appMode);
+    const isFarm = (appMode === 'farming');
+
+    document.body.classList.toggle('farming-mode', isFarm);
+    modeDeliveryBtn.classList.toggle('active', !isFarm);
+    modeFarmingBtn.classList.toggle('active', isFarm);
+    fenceBadge.style.display = isFarm ? 'inline-block' : 'none';
+
+    if (!isFarm) {
+      if (autoFarmActive) stopAutoFarm('Switched to Delivery Mode.');
+      drawMode = false;
+      drawPlotBtn.classList.remove('on');
+      drawPlotBtn.textContent = 'DRAW PLOT';
+    }
+
+    setTimeout(handleLayoutResize, 120);
+  }
+
+  modeDeliveryBtn.addEventListener('click', () => setAppMode('delivery'));
+  modeFarmingBtn.addEventListener('click', () => setAppMode('farming'));
+
+  // 30 cm Imaginary Path Overlay
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = camWrap.clientWidth || 320;
@@ -902,9 +1198,13 @@
     const C2 = { x: cx + curveMax, y: topY };
 
     const isRev = (activeDir === 'B');
-    const railColor = isRev ? 'rgba(255, 193, 7, 0.95)' : 'rgba(0, 229, 255, 0.92)';
+    const railColor = waterOn
+      ? 'rgba(3, 169, 244, 0.95)'
+      : (isRev ? 'rgba(255, 193, 7, 0.95)' : 'rgba(0, 229, 255, 0.92)');
     const fillTop   = isRev ? 'rgba(255, 152, 0, 0.05)' : 'rgba(0, 229, 255, 0.05)';
-    const fillBot   = isRev ? 'rgba(255, 82, 82, 0.24)' : 'rgba(0, 229, 255, 0.22)';
+    const fillBot   = waterOn
+      ? 'rgba(2, 119, 189, 0.30)'
+      : (isRev ? 'rgba(255, 82, 82, 0.24)' : 'rgba(0, 229, 255, 0.22)');
 
     const grad = ctx.createLinearGradient(0, bottomY, 0, topY);
     grad.addColorStop(0, fillBot);
@@ -1040,6 +1340,7 @@
     updatePathUI();
   });
 
+  // Phone Camera & Flashlight Controls
   function updatePhoneControlsUI() {
     camSwitchBtn.textContent = (currentCam === 'rear') ? 'BACK CAM' : 'FRONT CAM';
     camSwitchBtn.classList.toggle('on', currentCam === 'front');
@@ -1078,21 +1379,402 @@
     document.getElementById('mapSection').scrollIntoView({ behavior: 'smooth' });
   });
 
-  const map = L.map('map', { zoomControl: true }).setView([7.3399, -2.3268], 15);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
+  // Leaflet Map with Street + Satellite Layer Switcher
+  const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20,
     attribution: 'OSM'
-  }).addTo(map);
+  });
 
-  let botMarker  = null;
-  let lastCoords = null;
-  let autoFollow = true;
+  const satLayer = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 20, attribution: 'Esri' }
+  );
+
+  const map = L.map('map', { zoomControl: true, layers: [streetLayer] }).setView([7.3399, -2.3268], 16);
+  let satActive = false;
+
+  satToggleBtn.addEventListener('click', () => {
+    satActive = !satActive;
+    if (satActive) {
+      map.removeLayer(streetLayer);
+      satLayer.addTo(map);
+    } else {
+      map.removeLayer(satLayer);
+      streetLayer.addTo(map);
+    }
+    satToggleBtn.classList.toggle('on', satActive);
+  });
+
+  let botMarker       = null;
+  let autoFollow      = true;
+  let polyLayer       = null;
+  let cornerLayerGrp  = L.layerGroup().addTo(map);
+  let pathLayer       = null;
+  let activeWpMarker  = null;
 
   map.on('dragstart', () => { autoFollow = false; });
 
   centerMapBtn.addEventListener('click', () => {
     autoFollow = true;
-    if (lastCoords) map.setView(lastCoords, 18);
+    if (lastCoords) map.setView(lastCoords, 19);
+  });
+
+  // GPS Geometry & Lawnmower Path Helpers
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function bearingDegrees(lat1, lng1, lat2, lng2) {
+    const toRad = d => d * Math.PI / 180;
+    const toDeg = r => r * 180 / Math.PI;
+    const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+              Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  function isPointInPolygon(lat, lng, poly) {
+    if (poly.length < 3) return true;
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = ((yi > lng) !== (yj > lng)) &&
+                        (lat < (xj - xi) * (lng - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function polygonCentroid(poly) {
+    let latSum = 0, lngSum = 0;
+    poly.forEach(p => { latSum += p[0]; lngSum += p[1]; });
+    return [latSum / poly.length, lngSum / poly.length];
+  }
+
+  function buildLawnmowerWaypoints(poly, spacingM) {
+    if (poly.length < 3) return [];
+    const lat0 = poly[0][0];
+    const lng0 = poly[0][1];
+    const mPerLat = 111320;
+    const mPerLng = 111320 * Math.cos(lat0 * Math.PI / 180);
+
+    const pts = poly.map(p => ({
+      x: (p[1] - lng0) * mPerLng,
+      y: (p[0] - lat0) * mPerLat
+    }));
+
+    let minY = Infinity, maxY = -Infinity;
+    pts.forEach(p => {
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    });
+
+    const scanYs = [];
+    if (maxY - minY <= spacingM) {
+      scanYs.push((minY + maxY) / 2);
+    } else {
+      for (let y = minY + spacingM / 2; y <= maxY - spacingM / 2; y += spacingM) {
+        scanYs.push(y);
+      }
+    }
+
+    const waypoints = [];
+    let reverseRow = false;
+
+    scanYs.forEach(y => {
+      const xs = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const a = pts[j], b = pts[i];
+        if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y)) {
+          const ix = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y);
+          xs.push(ix);
+        }
+      }
+      xs.sort((a, b) => a - b);
+
+      const segs = [];
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        let x1 = xs[k], x2 = xs[k + 1];
+        if (x2 - x1 > 0.8) { x1 += 0.3; x2 -= 0.3; }
+        segs.push([x1, x2]);
+      }
+
+      if (reverseRow) segs.reverse();
+      segs.forEach(s => {
+        const xStart = reverseRow ? s[1] : s[0];
+        const xEnd   = reverseRow ? s[0] : s[1];
+        waypoints.push([lat0 + y / mPerLat, lng0 + xStart / mPerLng]);
+        waypoints.push([lat0 + y / mPerLat, lng0 + xEnd / mPerLng]);
+      });
+      reverseRow = !reverseRow;
+    });
+
+    return waypoints;
+  }
+
+  function renderFarmMap() {
+    cornerLayerGrp.clearLayers();
+    if (polyLayer) { map.removeLayer(polyLayer); polyLayer = null; }
+    if (pathLayer) { map.removeLayer(pathLayer); pathLayer = null; }
+    if (activeWpMarker) { map.removeLayer(activeWpMarker); activeWpMarker = null; }
+
+    farmPoly.forEach((pt, idx) => {
+      L.circleMarker(pt, {
+        radius: 5, color: '#1b5e20', fillColor: '#4caf50', fillOpacity: 1, weight: 2
+      }).bindTooltip('C' + (idx + 1), { permanent: false }).addTo(cornerLayerGrp);
+    });
+
+    if (farmPoly.length >= 3) {
+      polyLayer = L.polygon(farmPoly, {
+        color: '#2e7d32', weight: 2.5, dashArray: '6,4', fillColor: '#4caf50', fillOpacity: 0.16
+      }).addTo(map);
+
+      farmWaypoints = buildLawnmowerWaypoints(farmPoly, Number(rowSpacingSel.value));
+      if (farmWaypoints.length >= 2) {
+        pathLayer = L.polyline(farmWaypoints, {
+          color: '#0277bd', weight: 2, dashArray: '4,6'
+        }).addTo(map);
+      }
+
+      farmStatusTxt.textContent =
+        'Plot ready: ' + farmPoly.length + ' corners, ' + farmWaypoints.length +
+        ' waypoints (' + rowSpacingSel.value + 'm rows).';
+    } else if (farmPoly.length > 0) {
+      polyLayer = L.polyline(farmPoly, { color: '#2e7d32', weight: 2, dashArray: '4,4' }).addTo(map);
+      farmWaypoints = [];
+      farmStatusTxt.textContent =
+        farmPoly.length + ' corner(s) marked. Add at least ' + (3 - farmPoly.length) + ' more corner(s).';
+    } else {
+      farmWaypoints = [];
+      farmStatusTxt.textContent =
+        'Tap DRAW PLOT to tap corners on the map, or drive the bot to each corner and tap MARK BOT.';
+    }
+
+    savePref('bot_farm_poly', JSON.stringify(farmPoly));
+    updateFenceBadge();
+  }
+
+  function updateFenceBadge() {
+    if (farmPoly.length < 3) {
+      fenceBadge.textContent = 'NO PLOT';
+      fenceBadge.classList.remove('live', 'warn');
+      return;
+    }
+    if (!lastCoords) {
+      fenceBadge.textContent = 'PLOT SET';
+      fenceBadge.classList.remove('warn');
+      fenceBadge.classList.add('live');
+      return;
+    }
+    const inside = isPointInPolygon(lastCoords[0], lastCoords[1], farmPoly);
+    fenceBadge.textContent = inside ? 'IN PLOT' : 'OUTSIDE';
+    fenceBadge.classList.toggle('live', inside);
+    fenceBadge.classList.toggle('warn', !inside);
+  }
+
+  map.on('click', e => {
+    if (!drawMode) return;
+    farmPoly.push([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]);
+    renderFarmMap();
+  });
+
+  // Farming Hardware Controls (Pump + Servo Sweep)
+  function updateFarmButtonsUI() {
+    waterBtn.textContent = waterOn ? 'WATERING: ON' : 'WATERING: OFF';
+    waterBtn.classList.toggle('water-on', waterOn);
+
+    sweepTestBtn.textContent = sweepTestOn ? 'SWING: ON' : 'TEST SWING';
+    sweepTestBtn.classList.toggle('on', sweepTestOn);
+
+    if (waterOn) farmStateBadge.textContent = 'PUMP + SWEEP';
+    else if (sweepTestOn) farmStateBadge.textContent = 'DRY SWEEP';
+    else farmStateBadge.textContent = 'IDLE';
+  }
+
+  function sendFarmCmd(cmd) {
+    if (!client || !client.connected) return;
+    client.publish('bot/farm', cmd, { qos: 0 });
+  }
+
+  waterBtn.addEventListener('click', () => {
+    waterOn = !waterOn;
+    if (waterOn) sweepTestOn = false;
+    updateFarmButtonsUI();
+    sendFarmCmd(waterOn ? 'W,1' : 'W,0');
+  });
+
+  sweepTestBtn.addEventListener('click', () => {
+    sweepTestOn = !sweepTestOn;
+    if (sweepTestOn) waterOn = false;
+    updateFarmButtonsUI();
+    sendFarmCmd(sweepTestOn ? 'T,1' : 'T,0');
+  });
+
+  drawPlotBtn.addEventListener('click', () => {
+    drawMode = !drawMode;
+    drawPlotBtn.classList.toggle('on', drawMode);
+    drawPlotBtn.textContent = drawMode ? 'DONE DRAW' : 'DRAW PLOT';
+    if (drawMode) {
+      farmStatusTxt.textContent = 'Tap corners on the map below to outline your farm boundary.';
+      if (window.innerWidth < 900) {
+        document.getElementById('mapSection').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  });
+
+  markCornerBtn.addEventListener('click', () => {
+    if (!lastCoords) {
+      farmStatusTxt.textContent = 'Waiting for mounted phone GPS fix before marking a corner.';
+      return;
+    }
+    farmPoly.push([lastCoords[0], lastCoords[1]]);
+    renderFarmMap();
+  });
+
+  clearPlotBtn.addEventListener('click', () => {
+    if (autoFarmActive) stopAutoFarm('Plot cleared.');
+    farmPoly = [];
+    renderFarmMap();
+  });
+
+  fenceToggleBtn.addEventListener('click', () => {
+    fenceEnabled = !fenceEnabled;
+    fenceToggleBtn.textContent = fenceEnabled ? 'FENCE ON' : 'FENCE OFF';
+    fenceToggleBtn.classList.toggle('on', fenceEnabled);
+  });
+
+  rowSpacingSel.addEventListener('change', () => {
+    if (autoFarmActive) stopAutoFarm('Row spacing updated.');
+    renderFarmMap();
+  });
+
+  // Autonomous Boundary Navigation Loop
+  function stopAutoFarm(reason) {
+    if (autoFarmTimer) {
+      clearInterval(autoFarmTimer);
+      autoFarmTimer = null;
+    }
+    autoFarmActive = false;
+    autoFarmBtn.textContent = 'START AUTO FARM';
+    autoFarmBtn.classList.remove('auto-on');
+    if (activeWpMarker) { map.removeLayer(activeWpMarker); activeWpMarker = null; }
+    sendDrive('S');
+    if (waterOn) {
+      waterOn = false;
+      updateFarmButtonsUI();
+      sendFarmCmd('W,0');
+    }
+    if (reason) farmStatusTxt.textContent = reason;
+  }
+
+  function autoFarmStep() {
+    if (!autoFarmActive) return;
+
+    if (!lastCoords || lastHdg === null || (Date.now() - lastTelemTime > 4500)) {
+      sendDrive('S');
+      farmStatusTxt.textContent = 'Auto paused: waiting for live GPS & compass from mounted phone.';
+      return;
+    }
+
+    if (lastAcc > 25) {
+      sendDrive('S');
+      farmStatusTxt.textContent = 'Auto paused: GPS accuracy too weak (' + lastAcc + 'm). Move outdoors.';
+      return;
+    }
+
+    // Hard boundary recovery: if outside polygon, steer back to centroid first
+    const inside = isPointInPolygon(lastCoords[0], lastCoords[1], farmPoly);
+    let target = farmWaypoints[currentWpIdx];
+
+    if (fenceEnabled && !inside) {
+      target = polygonCentroid(farmPoly);
+      if (waterOn) {
+        waterOn = false;
+        updateFarmButtonsUI();
+        sendFarmCmd('W,0');
+      }
+      farmStatusTxt.textContent = 'Boundary hit! Steering back inside farm plot...';
+    } else {
+      if (!target) {
+        stopAutoFarm('Auto farm complete! All waypoints inside boundary covered.');
+        return;
+      }
+
+      const distM = haversineMeters(lastCoords[0], lastCoords[1], target[0], target[1]);
+      if (distM < 1.8) {
+        currentWpIdx++;
+        if (currentWpIdx >= farmWaypoints.length) {
+          stopAutoFarm('Auto farm complete! Covered all ' + farmWaypoints.length + ' waypoints.');
+          return;
+        }
+        target = farmWaypoints[currentWpIdx];
+      }
+
+      if (!activeWpMarker) {
+        activeWpMarker = L.circleMarker(target, {
+          radius: 7, color: '#ff6f00', fillColor: '#ffca28', fillOpacity: 1, weight: 2
+        }).addTo(map);
+      } else {
+        activeWpMarker.setLatLng(target);
+      }
+
+      farmStatusTxt.textContent =
+        'Auto WP ' + (currentWpIdx + 1) + '/' + farmWaypoints.length +
+        ' | Dist ' + distM.toFixed(1) + 'm | GPS ±' + lastAcc + 'm';
+    }
+
+    const targetBrg = bearingDegrees(lastCoords[0], lastCoords[1], target[0], target[1]);
+    let err = targetBrg - lastHdg;
+    while (err > 180) err -= 360;
+    while (err < -180) err += 360;
+
+    if (err > 25) {
+      sendDrive('R');
+    } else if (err < -25) {
+      sendDrive('L');
+    } else {
+      if (inside && !waterOn) {
+        waterOn = true;
+        sweepTestOn = false;
+        updateFarmButtonsUI();
+        sendFarmCmd('W,1');
+      }
+      sendDrive('F');
+    }
+  }
+
+  autoFarmBtn.addEventListener('click', () => {
+    if (autoFarmActive) {
+      stopAutoFarm('Auto farm stopped by operator.');
+      return;
+    }
+    if (farmPoly.length < 3 || farmWaypoints.length === 0) {
+      farmStatusTxt.textContent = 'Draw or mark at least 3 plot corners before starting Auto Farm.';
+      return;
+    }
+    if (!lastCoords) {
+      farmStatusTxt.textContent = 'No live GPS signal from mounted phone yet.';
+      return;
+    }
+
+    stopMove();
+    drawMode = false;
+    drawPlotBtn.classList.remove('on');
+    drawPlotBtn.textContent = 'DRAW PLOT';
+
+    currentWpIdx = 0;
+    autoFarmActive = true;
+    autoFarmBtn.textContent = 'STOP AUTO FARM';
+    autoFarmBtn.classList.add('auto-on');
+    autoFarmStep();
+    autoFarmTimer = setInterval(autoFarmStep, 300);
   });
 
   function handleLayoutResize() {
@@ -1113,6 +1795,7 @@
     return dirs[Math.round(deg / 45) % 8];
   }
 
+  // CloudAMQP MQTT Connection
   const client = mqtt.connect(CONFIG.MQTT_URL, {
     username: CONFIG.MQTT_USER,
     password: CONFIG.MQTT_PASS,
@@ -1124,13 +1807,15 @@
   client.on('connect', () => {
     cloudBadge.textContent = 'CLOUD ON';
     cloudBadge.classList.add('live');
-    client.subscribe(['bot/status', 'bot/telemetry', 'bot/phone_state']);
+    client.subscribe(['bot/status', 'bot/telemetry', 'bot/phone_state', 'bot/farm_state']);
     sendPhoneCmd({ cmd: 'sync' });
+    sendFarmCmd('S,0');
   });
 
   client.on('close', () => {
     cloudBadge.textContent = 'CLOUD OFF';
     cloudBadge.classList.remove('live');
+    if (autoFarmActive) stopAutoFarm('Cloud disconnected.');
   });
 
   client.on('message', (topic, message) => {
@@ -1139,6 +1824,10 @@
       const online = (text === 'ONLINE');
       botBadge.textContent = online ? 'BOT ON' : 'OFFLINE';
       botBadge.classList.toggle('live', online);
+    } else if (topic === 'bot/farm_state') {
+      waterOn     = (text === 'WATER_ON');
+      sweepTestOn = (text === 'SWEEP_ONLY');
+      updateFarmButtonsUI();
     } else if (topic === 'bot/phone_state') {
       try {
         const st = JSON.parse(text);
@@ -1149,7 +1838,9 @@
     } else if (topic === 'bot/telemetry') {
       try {
         const data = JSON.parse(text);
+        lastTelemTime = Date.now();
         if (typeof data.hdg === 'number') {
+          lastHdg = data.hdg;
           const card = cardinal(data.hdg);
           arrow.style.transform = 'rotate(' + data.hdg + 'deg)';
           hdgTxt.textContent  = data.hdg + ' deg ' + card;
@@ -1157,22 +1848,32 @@
         }
         if (data.lat !== null && data.lng !== null) {
           lastCoords = [data.lat, data.lng];
-          const acc = data.acc || 0;
+          lastAcc = data.acc || 999;
           const spd = (data.spd || 0).toFixed(1);
 
           latTxt.textContent  = data.lat.toFixed(6);
           lngTxt.textContent  = data.lng.toFixed(6);
-          accTxt.textContent  = acc + ' m';
+          accTxt.textContent  = lastAcc + ' m';
           spdTxt.textContent  = spd + ' km/h';
           miniSpd.textContent = spd + ' km/h';
-          miniGps.textContent = 'GPS ' + acc + 'm';
+          miniGps.textContent = 'GPS ' + lastAcc + 'm';
 
           if (!botMarker) {
             botMarker = L.marker(lastCoords).addTo(map);
-            map.setView(lastCoords, 18);
+            map.setView(lastCoords, 19);
           } else {
             botMarker.setLatLng(lastCoords);
             if (autoFollow) map.panTo(lastCoords);
+          }
+
+          updateFenceBadge();
+
+          // Manual geofence guard in Farming Mode (stops forward drive if bot leaves boundary)
+          if (appMode === 'farming' && fenceEnabled && !autoFarmActive &&
+              farmPoly.length >= 3 && activeDir === 'F' &&
+              !isPointInPolygon(lastCoords[0], lastCoords[1], farmPoly)) {
+            stopMove();
+            farmStatusTxt.textContent = 'Geofence guard stopped forward drive (outside plot boundary).';
           }
         }
       } catch (e) {}
@@ -1207,6 +1908,7 @@
   }
 
   function startMove(dir, btn) {
+    if (autoFarmActive) stopAutoFarm('Manual override took control.');
     if (activeDir === dir) return;
     stopMove();
     activeDir = dir;
@@ -1242,6 +1944,7 @@
 
   document.getElementById('stopBtn').addEventListener('pointerdown', e => {
     e.preventDefault();
+    if (autoFarmActive) stopAutoFarm('Emergency STOP pressed.');
     activeDir = 'FORCE';
     stopMove();
   });
@@ -1262,6 +1965,7 @@
     if (e.repeat) return;
     if (e.key === ' ') {
       e.preventDefault();
+      if (autoFarmActive) stopAutoFarm('Emergency STOP pressed.');
       activeDir = 'FORCE';
       stopMove();
       return;
@@ -1278,8 +1982,17 @@
     if (dir && activeDir === dir) stopMove();
   });
 
+  // Restore Saved Plot & Initial State
+  try {
+    const savedPoly = JSON.parse(loadPref('bot_farm_poly', '[]'));
+    if (Array.isArray(savedPoly)) farmPoly = savedPoly;
+  } catch (e) {}
+
+  setAppMode(appMode);
   updatePhoneControlsUI();
+  updateFarmButtonsUI();
   setTrimValue(steerTrim.value);
+  renderFarmMap();
   applyVideoRotation();
   resizeCanvas();
   updatePathUI();
